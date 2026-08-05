@@ -513,6 +513,19 @@ body.fill-mode #draw-canvas { cursor: cell; }
   </div>
 </div>
 
+<!-- ═══════ JOIN MODAL ═══════ -->
+<div class="overlay hidden" id="join-modal">
+  <div class="modal">
+    <button class="modal-close" id="btn-join-close"><i data-lucide="x" width="16" height="16"></i></button>
+    <h3>Join a room</h3>
+    <p>Paste the invite link someone shared with you.</p>
+    <div class="form-field">
+      <input type="text" id="join-link-input" placeholder="Paste invite link here">
+    </div>
+    <button class="btn btn-primary btn-block" id="btn-join-submit"><strong>Join room!</strong></button>
+  </div>
+</div>
+
 <!-- ═══════ ALBUM PAGE ═══════ -->
 <div id="album-page" class="page">
   <header class="album-header">
@@ -530,6 +543,9 @@ body.fill-mode #draw-canvas { cursor: cell; }
         <div class="user-avatar" id="hdr-avatar"><span id="hdr-initial">?</span></div>
         <span class="user-name" id="hdr-name">Account</span>
         <i data-lucide="settings" width="13" height="13"></i>
+      </button>
+      <button class="btn" id="btn-open-join">
+        <i data-lucide="link" width="14" height="14"></i> Join room
       </button>
       <button class="btn btn-primary" id="btn-new-draw">
         <i data-lucide="plus" width="15" height="15"></i> New drawing
@@ -817,11 +833,30 @@ function subscribeRoom(shareId){
     if(currentDrawId) saveStrokes(currentDrawId, remote);
   });
 }
+document.getElementById('btn-open-join').addEventListener('click',()=>{
+  document.getElementById('join-modal').classList.remove('hidden');
+  document.getElementById('join-link-input').value='';
+  document.getElementById('join-link-input').focus();
+});
+const closeJoin=()=>document.getElementById('join-modal').classList.add('hidden');
+document.getElementById('btn-join-close').addEventListener('click',closeJoin);
+document.getElementById('join-modal').addEventListener('click',e=>{ if(e.target===document.getElementById('join-modal'))closeJoin(); });
 
-async function checkJoinFromLink(){
-  const roomId=new URLSearchParams(location.search).get('room');
-  if(!roomId)return;
-  history.replaceState({},'',location.pathname);
+function extractRoomId(raw){
+  const t=raw.trim(); if(!t)return null;
+  try{ const u=new URL(t); const q=u.searchParams.get('room'); if(q)return q; }catch{}
+  const parts=t.split(/[\/?&=]/).filter(Boolean);
+  return parts.length?parts[parts.length-1]:null;
+}
+
+document.getElementById('btn-join-submit').addEventListener('click',()=>{
+  const roomId=extractRoomId(document.getElementById('join-link-input').value);
+  if(!roomId){ toast('Paste a valid invite link'); return; }
+  closeJoin();
+  joinRoom(roomId);
+});
+
+async function joinRoom(roomId){
   try{
     if(!auth.currentUser) await signInAnonymously(auth);
     const snap=await getDoc(doc(db,'rooms',roomId));
@@ -837,6 +872,13 @@ async function checkJoinFromLink(){
     toast('Joined shared drawing');
     openDraw(item.id);
   }catch{ toast('Could not join that drawing'); }
+}
+
+async function checkJoinFromLink(){
+  const roomId=new URLSearchParams(location.search).get('room');
+  if(!roomId)return;
+  history.replaceState({},'',location.pathname);
+  joinRoom(roomId);
 }
 
 /* ── page transitions ── */
