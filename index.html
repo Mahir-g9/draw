@@ -753,6 +753,13 @@ function buildShareLink(roomId){
   url.search=''; url.hash=''; url.searchParams.set('room',roomId);
   return url.toString();
 }
+function pushLiveIfShared(){
+  if(!currentDrawId)return;
+  const item=album.find(a=>a.id===currentDrawId);
+  if(!item||!item.shareId)return;
+  const clean=strokes.map(s=>s.type==='fill'?(({_img,...r})=>r)(s):s);
+  pushRoom(item.shareId, item.name, clean).catch(()=>{});
+}
 
 function pushRoom(shareId,name,cleanStrokes){
   return setDoc(doc(db,'rooms',shareId),{
@@ -973,8 +980,9 @@ function doFill(sx,sy,fillColor){
   const img=new Image(); img.src=url;
 
   commitState();
-  strokes.push({type:'fill', pixels:url, bw:BW, bh:BH, _img:img});
-  schedSave();
+strokes.push({ type: 'fill', pixels: url, bw: BW, bh: BH, _img: img });
+schedSave();
+pushLiveIfShared();
 }
 
 /* rehydrate _img after deserialise */
@@ -1068,7 +1076,7 @@ canvas.addEventListener('touchmove',e=>{
 
 canvas.addEventListener('touchend',e=>{
   e.preventDefault();
-  if(e.touches.length===0){if(cur){commitState();strokes.push(cur);cur=null;}gesture='none';}
+  if(e.touches.length===0){if(cur){commitState();strokes.push(cur);cur=null;pushLiveIfShared();}gesture='none';}
   else if(e.touches.length===1&&gesture==='zoom'){gesture='none';lastDist=0;}
 },{passive:false});
 
@@ -1082,7 +1090,7 @@ canvas.addEventListener('mousedown',e=>{
   cur={type:'brush',points:[toWorld(e.clientX,e.clientY)],worldSize:brushSize/scale,color,eraser:toolMode==='eraser'};
 });
 canvas.addEventListener('mousemove',e=>{ if(mouseDown&&cur) cur.points.push(toWorld(e.clientX,e.clientY)); });
-canvas.addEventListener('mouseup',()=>{ if(cur){commitState();strokes.push(cur);cur=null;} mouseDown=false; });
+canvas.addEventListener('mouseup',()=>{ if(cur){commitState();strokes.push(cur);cur=null;pushLiveIfShared();} mouseDown=false; });
 canvas.addEventListener('wheel',e=>{ e.preventDefault(); doZoom(e.clientX,e.clientY,e.deltaY<0?1.1:1/1.1); },{passive:false});
 window.addEventListener('resize',()=>{ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; });
 
