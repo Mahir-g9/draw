@@ -954,7 +954,22 @@ document.getElementById('brush'         ).addEventListener('click',()=>setTool('
 document.getElementById('eraser'        ).addEventListener('click',()=>setTool('eraser'));
 document.getElementById('fill-btn'      ).addEventListener('click',()=>setTool('fill'));
 document.getElementById('eyedropper-btn').addEventListener('click',()=>setTool('eyedropper'));
-document.getElementById('clear').addEventListener('click',()=>{ if(!strokes.length&&!cur)return; commitState(); strokes=[]; cur=null; schedSave(); });
+document.getElementById('clear').addEventListener('click', () => {
+  if (!strokes.length && !cur) return;
+
+  if (confirm('Sure?')) {
+    let ans = prompt("Enter the delete password");
+
+    if (ans === "iforgot") {
+      commitState();
+      strokes = [];
+      cur = null;
+      schedSave();
+    } else {
+      alert("Wrong password!");
+    }
+  }
+});
 
 const toWorld = (sx,sy) => ({x:(sx-ox)/scale, y:(sy-oy)/scale});
 function doZoom(cx,cy,f){
