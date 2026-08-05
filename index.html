@@ -1,1 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Draw on an infinite zoom canvas online. Infinity zoom art simulator with endless zoom, pinch to zoom drawing, undo redo and mobile support.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://draw.page.gd/">
+<title>infinity art</title>
 
+<!-- Fonts: Instrument Serif + DM Sans -->
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+
+<!-- Lucide icons -->
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #f7f4ef;
+  --surface: #ffffff;
+  --border:  #d8d3cb;
+  --border2: #ebe7e0;
+  --text:    #1c1917;
+  --muted:   #78716c;
+  --accent:  #2563eb;
+  --accent2: #dbeafe;
+  --danger:  #dc2626;
+  --warn:    #d97706;
+  --radius:  10px;
+  --r-sm:    6px;
+  --shadow:  0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.06);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,.12);
+}
+
+html, body {
+  height: 100%;
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── PAGES ── */
+.page { position: fixed; inset: 0; display: flex; flex-direction: column; transition: opacity .3s, transform .3s; }
+.page.hidden { opacity: 0; pointer-events: none; transform: translateY(6px); }
+
+/* ═══════════════════════════════════════
+   ALBUM PAGE
+═══════════════════════════════════════ */
+#album-page { background: var(--bg); }
+
+.album-header {
+  padding: 22px 28px 18px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  gap: 12px; flex-shrink: 0;
+}
+
+.album-brand {
+  display: flex; align-items: center; gap: 10px;
+}
+
+.brand-icon {
+  width: 34px; height: 34px;
+  background: var(--text);
+  border-radius: var(--r-sm);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.brand-icon svg { color: #fff; }
+
+.brand-name {
+  font-family: 'Instrument Serif', serif;
+  font-size: 22px;
+  letter-spacing: -.3px;
+  line-height: 1;
+}
+.brand-name em { font-style: italic; }
+
+.header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--surface); color: var(--text);
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+  transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+  line-height: 1;
+}
+.btn svg { flex-shrink: 0; }
+.btn:hover { background: var(--bg); border-color: #b8b3ac; }
+.btn:active { transform: scale(.98); }
+
+.btn-primary {
+  background: var(--text); color: #fff; border-color: var(--text);
+}
+.btn-primary:hover { background: #2c2825; border-color: #2c2825; }
+
+.btn-ghost { border-color: transparent; background: transparent; }
+.btn-ghost:hover { background: var(--bg); border-color: var(--border); }
+
+.btn-danger { color: var(--danger); border-color: #fecaca; background: #fff5f5; }
+.btn-danger:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+
+/* User button */
+.btn-user {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 10px 5px 5px;
+}
+.user-avatar {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--text); display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; color: #fff; flex-shrink: 0; overflow: hidden;
+}
+.user-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.user-name { font-size: 13px; font-weight: 500; max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Album grid */
+.album-grid-wrap { flex: 1; overflow-y: auto; padding: 24px 28px 40px; }
+.album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+
+.empty-state {
+  grid-column: 1/-1; padding: 80px 20px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+}
+.empty-icon {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--border2); display: flex; align-items: center; justify-content: center;
+}
+.empty-icon svg { color: var(--muted); }
+.empty-state h3 { font-family: 'Instrument Serif', serif; font-size: 20px; color: var(--text); }
+.empty-state p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* Drawing card */
+.draw-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; cursor: pointer;
+  transition: box-shadow .18s, transform .18s, border-color .18s;
+  animation: cardIn .25s ease both;
+}
+@keyframes cardIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+.draw-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); border-color: #c4bfb8; }
+
+.card-thumb {
+  width: 100%; aspect-ratio: 4/3; background: #f9f8f6;
+  overflow: hidden; display: flex; align-items: center; justify-content: center;
+  border-bottom: 1px solid var(--border2);
+  position: relative;
+}
+.card-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.card-thumb-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  color: var(--border); pointer-events: none;
+}
+.card-thumb-empty svg { color: var(--border); }
+.card-thumb-empty span { font-size: 11px; letter-spacing: .5px; text-transform: uppercase; color: var(--border); }
+
+.card-body { padding: 10px 12px 8px; }
+.card-name-wrap { display: flex; align-items: center; gap: 4px; }
+.card-name {
+  font-family: 'Instrument Serif', serif; font-size: 15px;
+  flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.card-name-input {
+  font-family: 'Instrument Serif', serif; font-size: 15px; flex: 1;
+  border: none; border-bottom: 1.5px solid var(--accent); background: transparent;
+  outline: none; color: var(--text); padding: 0;
+}
+.btn-rename { background: none; border: none; cursor: pointer; color: var(--muted); padding: 3px; border-radius: 4px; transition: color .15s, background .15s; }
+.btn-rename:hover { color: var(--text); background: var(--bg); }
+
+.card-meta { margin-top: 3px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+
+.card-actions { display: flex; border-top: 1px solid var(--border2); margin-top: 8px; }
+.card-action-btn {
+  flex: 1; background: none; border: none; cursor: pointer; padding: 7px;
+  font-size: 12px; font-family: 'DM Sans', sans-serif; color: var(--muted);
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  transition: background .15s, color .15s;
+  border-radius: 0;
+}
+.card-action-btn:hover { background: var(--bg); color: var(--text); }
+.card-action-btn.del:hover { background: #fff5f5; color: var(--danger); }
+.card-action-btn + .card-action-btn { border-left: 1px solid var(--border2); }
+
+/* ═══════════════════════════════════════
+   MODALS / OVERLAYS
+═══════════════════════════════════════ */
+.overlay {
+  position: fixed; inset: 0; background: rgba(28,25,23,.45);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 900; animation: fadeIn .15s;
+  backdrop-filter: blur(2px);
+}
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.overlay.hidden { display: none; }
+
+.modal {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 28px;
+  max-width: 380px; width: 92%;
+  box-shadow: var(--shadow-lg);
+  animation: popIn .2s cubic-bezier(.34,1.56,.64,1);
+  position: relative;
+}
+@keyframes popIn { from{transform:scale(.93);opacity:0} to{transform:none;opacity:1} }
+
+.modal h3 { font-family: 'Instrument Serif', serif; font-size: 20px; margin-bottom: 6px; }
+.modal p { font-size: 13px; color: var(--muted); margin-bottom: 22px; line-height: 1.55; }
+
+.modal-close {
+  position: absolute; top: 14px; right: 14px;
+  background: none; border: none; cursor: pointer;
+  color: var(--muted); padding: 4px; border-radius: 6px;
+  transition: color .15s, background .15s;
+}
+.modal-close:hover { color: var(--text); background: var(--bg); }
+
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+/* ═══════════════════════════════════════
+   AUTH MODAL
+═══════════════════════════════════════ */
+#auth-modal .modal { max-width: 360px; }
+.auth-modal-title { font-family: 'Instrument Serif', serif; font-size: 24px; margin-bottom: 3px; }
+.auth-modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 22px; }
+
+.tab-row { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+.tab-btn {
+  flex: 1; padding: 8px 0; text-align: center; background: none; border: none;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+  cursor: pointer; color: var(--muted);
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  transition: color .15s, border-color .15s;
+}
+.tab-btn.active { color: var(--text); border-bottom-color: var(--text); }
+
+.form-field { margin-bottom: 14px; }
+.form-field label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+.form-field input {
+  width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+  border-radius: var(--r-sm); background: var(--bg);
+  font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.form-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent2); }
+
+.auth-error { font-size: 12px; color: var(--danger); min-height: 16px; margin-bottom: 10px; }
+
+.btn-block { width: 100%; justify-content: center; padding: 10px; }
+
+.divider-text {
+  display: flex; align-items: center; gap: 10px; margin: 14px 0;
+  font-size: 12px; color: var(--muted);
+}
+.divider-text::before, .divider-text::after { content:''; flex:1; height:1px; background:var(--border); }
+
+.btn-google {
+  width: 100%; justify-content: center; padding: 9px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-sm); display: flex; align-items: center; gap: 9px;
+  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: background .15s, border-color .15s;
+}
+.btn-google:hover { background: var(--bg); border-color: #b8b3ac; }
+.google-logo { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* ═══════════════════════════════════════
+   SETTINGS PANEL
+═══════════════════════════════════════ */
+.settings-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 700; display: none; backdrop-filter: blur(1px); }
+.settings-backdrop.open { display: block; }
+
+#settings-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(310px, 90vw);
+  background: var(--surface); border-left: 1px solid var(--border);
+  box-shadow: -12px 0 40px rgba(0,0,0,.1);
+  z-index: 800; display: flex; flex-direction: column;
+  transform: translateX(100%); transition: transform .3s cubic-bezier(.4,0,.2,1);
+  overflow-y: auto;
+}
+#settings-panel.open { transform: none; }
+
+.panel-header {
+  padding: 20px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+}
+.panel-header h2 { font-family: 'Instrument Serif', serif; font-size: 18px; }
+
+.panel-body { padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+
+.avatar-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.big-avatar {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: var(--text); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Instrument Serif', serif; font-size: 28px;
+  cursor: pointer; border: 3px solid var(--border2); overflow: hidden;
+  transition: opacity .15s;
+}
+.big-avatar:hover { opacity: .85; }
+.big-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar-hint { font-size: 11px; color: var(--muted); cursor: pointer; }
+#settings-pic-input { display: none; }
+
+.panel-section { display: flex; flex-direction: column; gap: 8px; }
+.panel-section h4 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+.panel-divider { height: 1px; background: var(--border2); }
+
+.cloud-btn {
+  display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+  border: 1px solid var(--border); border-radius: var(--r-sm);
+  background: var(--surface); cursor: pointer; font-size: 13px;
+  font-family: 'DM Sans', sans-serif; transition: background .15s, border-color .15s;
+  color: var(--text); font-weight: 500;
+}
+.cloud-btn:hover { background: var(--bg); border-color: #b8b3ac; }
+.cloud-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+.sync-msg { font-size: 12px; color: var(--muted); }
+.sync-msg.ok  { color: #16a34a; }
+.sync-msg.err { color: var(--danger); }
+
+/* ═══════════════════════════════════════
+   DRAW PAGE
+═══════════════════════════════════════ */
+#draw-page { background: #fff; }
+
+/* Toolbar */
+#toolbar {
+  position: fixed; top: 10px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  display: flex; align-items: center; gap: 2px;
+  padding: 5px 8px;
+  z-index: 30;
+  max-width: calc(100vw - 20px);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+#toolbar::-webkit-scrollbar { display: none; }
+
+.tb-btn {
+  width: 34px; height: 34px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: none; cursor: pointer; color: var(--muted);
+  transition: background .12s, color .12s;
+  flex-shrink: 0;
+  position: relative;
+}
+.tb-btn:hover { background: var(--bg); color: var(--text); }
+.tb-btn.active { background: var(--text); color: #fff; }
+.tb-btn.active:hover { background: #2c2825; }
+.tb-btn:disabled { opacity: .3; cursor: not-allowed; }
+.tb-btn:disabled:hover { background: none; }
+
+.tb-sep { width: 1px; height: 20px; background: var(--border2); margin: 0 3px; flex-shrink: 0; }
+
+/* Colour swatch button */
+#color-swatch-btn {
+  width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+  cursor: pointer; padding: 0; flex-shrink: 0; position: relative; overflow: hidden;
+  transition: border-color .12s, box-shadow .12s;
+}
+#color-swatch-btn:hover { border-color: #a8a29e; box-shadow: 0 0 0 2px var(--accent2); }
+#color-swatch-inner {
+  position: absolute; inset: 3px; border-radius: 5px;
+}
+#color-hidden { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
+
+/* Size slider */
+#size-wrap {
+  display: flex; align-items: center; gap: 6px; padding: 0 4px; flex-shrink: 0;
+}
+#size-wrap svg { color: var(--muted); flex-shrink: 0; }
+#size {
+  width: 64px; height: 3px; accent-color: var(--text);
+  cursor: pointer; flex-shrink: 0;
+}
+
+/* Quit / title */
+#tb-title {
+  font-family: 'Instrument Serif', serif; font-size: 14px; color: var(--muted);
+  padding: 0 6px; flex-shrink: 0; white-space: nowrap;
+  max-width: 120px; overflow: hidden; text-overflow: ellipsis;
+}
+
+.tb-quit {
+  color: var(--muted) !important; flex-shrink: 0;
+}
+.tb-quit:hover { background: #fff5f5 !important; color: var(--danger) !important; }
+
+#draw-canvas { touch-action: none; display: block; width: 100%; height: 100%; }
+
+/* Eyedropper */
+#eyedropper-overlay { position: fixed; inset: 0; z-index: 50; cursor: crosshair; display: none; }
+#eyedropper-preview {
+  position: fixed; width: 44px; height: 44px; border-radius: 50%;
+  border: 3px solid #fff; box-shadow: 0 2px 12px rgba(0,0,0,.4);
+  pointer-events: none; display: none; z-index: 51;
+  transform: translate(-50%, calc(-100% - 10px));
+  outline: 1px solid var(--border);
+}
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--text); color: #fff;
+  padding: 8px 16px; border-radius: 8px;
+  font-size: 13px; font-weight: 500;
+  box-shadow: var(--shadow);
+  z-index: 2000; opacity: 0; pointer-events: none;
+  transition: opacity .25s, transform .25s;
+  white-space: nowrap;
+}
+#toast.show { opacity: 1; }
+
+body.eyedropper-mode #draw-canvas { cursor: none; }
+body.fill-mode #draw-canvas { cursor: cell; }
+</style>
+</head>
+<body>
+
+<!-- ═══════ AUTH MODAL ═══════ -->
+<div class="overlay hidden" id="auth-modal">
+  <div class="modal">
+    <button class="modal-close" id="btn-auth-close"><i data-lucide="x" width="16" height="16"></i></button>
+    <div class="auth-modal-title">Welcome back</div>
+    <p class="auth-modal-sub">Sign in to back up your drawings to the cloud</p>
+    <div class="tab-row">
+      <button class="tab-btn active" data-tab="login">Sign in</button>
+      <button class="tab-btn" data-tab="signup">Create account</button>
+    </div>
+    <div class="auth-error" id="auth-error"></div>
+    <div class="form-field">
+      <label>Email</label>
+      <input type="email" id="auth-email" placeholder="you@example.com" autocomplete="email">
+    </div>
+    <div class="form-field">
+      <label>Password</label>
+      <input type="password" id="auth-password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="btn btn-primary btn-block" id="btn-auth-submit">Sign in</button>
+    <div class="divider-text">or</div>
+    <button class="btn-google" id="btn-google-sign">
+      <svg class="google-logo" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+      Continue with Google
+    </button>
+    <button class="btn-google" id="btn-guest-sign" style="margin-top:8px">
+      <i data-lucide="user" width="16" height="16"></i>
+      Continue as Guest
+    </button>
+  </div>
+</div>
+
+<!-- ═══════ SETTINGS BACKDROP ═══════ -->
+<div class="settings-backdrop" id="settings-backdrop"></div>
+
+<!-- ═══════ SETTINGS PANEL ═══════ -->
+<div id="settings-panel">
+  <div class="panel-header">
+    <h2>Account</h2>
+    <button class="btn btn-ghost btn-sm" id="btn-close-settings">
+      <i data-lucide="x" width="15" height="15"></i>
+    </button>
+  </div>
+  <div class="panel-body">
+    <div class="avatar-wrap">
+      <div class="big-avatar" id="settings-avatar" onclick="document.getElementById('settings-pic-input').click()">?</div>
+      <span class="avatar-hint" onclick="document.getElementById('settings-pic-input').click()">Change photo</span>
+      <input type="file" id="settings-pic-input" accept="image/*">
+    </div>
+    <div class="panel-section">
+      <h4>Display name</h4>
+      <div class="form-field" style="margin:0">
+        <input type="text" id="settings-name-input" placeholder="Your name">
+      </div>
+      <button class="btn btn-sm" id="btn-save-name" style="align-self:flex-start">Save name</button>
+    </div>
+    <div class="panel-section">
+      <h4>Email</h4>
+      <div class="form-field" style="margin:0">
+        <input type="email" id="settings-email-display" disabled style="opacity:.5;cursor:not-allowed">
+      </div>
+    </div>
+    <div class="panel-divider"></div>
+    <div class="panel-section">
+      <h4>Cloud sync</h4>
+      <button class="cloud-btn" id="btn-upload-cloud">
+        <i data-lucide="cloud-upload" width="15" height="15"></i> Save local → Cloud
+      </button>
+      <button class="cloud-btn" id="btn-download-cloud">
+        <i data-lucide="cloud-download" width="15" height="15"></i> Load cloud → Album
+      </button>
+      <div class="sync-msg" id="sync-status"></div>
+    </div>
+    <div class="panel-divider"></div>
+    <button class="btn btn-danger" id="btn-logout">
+      <i data-lucide="log-out" width="14" height="14"></i> Sign out
+    </button>
+  </div>
+</div>
+
+<!-- ═══════ ALBUM PAGE ═══════ -->
+<div id="album-page" class="page">
+  <header class="album-header">
+    <div class="album-brand">
+      <div class="brand-icon">
+        <i data-lucide="pencil-line" width="18" height="18"></i>
+      </div>
+      <div class="brand-name">infinity<em>art</em></div>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="btn-open-auth">
+        <i data-lucide="cloud" width="14" height="14"></i> Sign in
+      </button>
+      <button class="btn btn-user" id="btn-open-settings" style="display:none">
+        <div class="user-avatar" id="hdr-avatar"><span id="hdr-initial">?</span></div>
+        <span class="user-name" id="hdr-name">Account</span>
+        <i data-lucide="settings" width="13" height="13"></i>
+      </button>
+      <button class="btn btn-primary" id="btn-new-draw">
+        <i data-lucide="plus" width="15" height="15"></i> New drawing
+      </button>
+    </div>
+  </header>
+  <div class="album-grid-wrap">
+    <div class="album-grid" id="album-grid">
+      <div class="empty-state">
+        <div class="empty-icon"><i data-lucide="image-plus" width="22" height="22"></i></div>
+        <h3>No drawings yet</h3>
+        <p>Hit "New drawing" to get started.<br>Your work saves automatically.</p>
+        <button class="btn btn-primary" id="btn-new-draw-empty">
+          <i data-lucide="plus" width="15" height="15"></i> New drawing
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ DRAW PAGE ═══════ -->
+<div id="draw-page" class="page hidden">
+  <div id="toolbar">
+    <!-- colour -->
+    <button id="color-swatch-btn" title="Colour">
+      <div id="color-swatch-inner"></div>
+    </button>
+    <input type="color" id="color-hidden" value="#000000">
+
+    <!-- size -->
+    <div id="size-wrap">
+      <i data-lucide="minus" width="11" height="11"></i>
+      <input type="range" id="size" min="1" max="80" value="5">
+      <i data-lucide="plus" width="11" height="11"></i>
+    </div>
+
+    <div class="tb-sep"></div>
+
+    <!-- tools -->
+    <button class="tb-btn active" id="brush" title="Brush">
+      <i data-lucide="pencil" width="16" height="16"></i>
+    </button>
+    <button class="tb-btn" id="eraser" title="Eraser">
+      <i data-lucide="eraser" width="16" height="16"></i>
+    </button>
+    <button class="tb-btn" id="fill-btn" title="Flood fill">
+      <i data-lucide="paint-bucket" width="16" height="16"></i>
+    </button>
+    <button class="tb-btn" id="eyedropper-btn" title="Pick colour">
+      <i data-lucide="pipette" width="16" height="16"></i>
+    </button>
+
+    <div class="tb-sep"></div>
+
+    <!-- history -->
+    <button class="tb-btn" id="undo" title="Undo (Ctrl+Z)" disabled>
+      <i data-lucide="undo-2" width="16" height="16"></i>
+    </button>
+    <button class="tb-btn" id="redo" title="Redo (Ctrl+Y)" disabled>
+      <i data-lucide="redo-2" width="16" height="16"></i>
+    </button>
+
+    <div class="tb-sep"></div>
+
+    <button class="tb-btn" id="clear" title="Clear all">
+      <i data-lucide="trash-2" width="16" height="16"></i>
+    </button>
+
+    <div class="tb-sep"></div>
+    <span id="tb-title">Untitled</span>
+    <div class="tb-sep"></div>
+
+    <button class="tb-btn tb-quit" id="btn-quit" title="Back to gallery">
+      <i data-lucide="arrow-left" width="16" height="16"></i>
+    </button>
+  </div>
+
+  <canvas id="draw-canvas"></canvas>
+  <div id="eyedropper-overlay"></div>
+  <div id="eyedropper-preview"></div>
+</div>
+
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp }  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+         createUserWithEmailAndPassword, signOut, updateProfile,
+         GoogleAuthProvider, signInWithPopup, signInAnonymously }
+  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, doc, setDoc, getDoc, collection, getDocs, onSnapshot }
+  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getStorage, ref as sRef, uploadString, getDownloadURL }
+  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
+
+/* ── Firebase ── */
+const app  = initializeApp({ apiKey:"AIzaSyCvF2BV5MBU6AMQOByD9Q5g4wZXF0a9W1g", authDomain:"movement-player.firebaseapp.com", projectId:"movement-player", storageBucket:"movement-player.firebasestorage.app", messagingSenderId:"55543297155", appId:"1:55543297155:web:cddc4a64152849397617b6" });
+const auth = getAuth(app);
+const db   = getFirestore(app);
+const stor = getStorage(app);
+const gp   = new GoogleAuthProvider();
+
+/* ── Init Lucide ── */
+lucide.createIcons();
+
+/* ── Toast ── */
+const toastEl = document.getElementById('toast');
+function toast(msg, ms=2600){ toastEl.textContent=msg; toastEl.classList.add('show'); clearTimeout(toastEl._t); toastEl._t=setTimeout(()=>toastEl.classList.remove('show'),ms); }
+
+/* ══════════════════════════════════════
+   LOCAL STORAGE
+══════════════════════════════════════ */
+const ALBUM_KEY  = 'sb_album';
+const thumbKey   = id => 'sb_thumb_'   + id;
+const strokesKey = id => 'sb_strokes_' + id;
+
+const loadAlbum = () => { try{ return JSON.parse(localStorage.getItem(ALBUM_KEY))||[]; }catch{ return []; } };
+const saveAlbum = a  => localStorage.setItem(ALBUM_KEY, JSON.stringify(a));
+const loadThumb = id => localStorage.getItem(thumbKey(id)) || null;
+const saveThumb = (id,u) => { try{ localStorage.setItem(thumbKey(id),u); }catch{} };
+const loadStrokes = id => { try{ const r=localStorage.getItem(strokesKey(id)); return r?JSON.parse(r):[]; }catch{ return []; } };
+const saveStrokes = (id,a) => { try{ localStorage.setItem(strokesKey(id), JSON.stringify(a)); }catch(e){ console.warn(e); } };
+const delDrawing  = id => { localStorage.removeItem(thumbKey(id)); localStorage.removeItem(strokesKey(id)); };
+const sizeMB      = id => { const d=localStorage.getItem(thumbKey(id)); return d?(new Blob([d]).size/1048576).toFixed(2):'0.00'; };
+const genId       = ()  => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ══════════════════════════════════════
+   ALBUM STATE
+══════════════════════════════════════ */
+let album        = loadAlbum();
+let currentDrawId = null;
+let currentUser   = null;
+const newName = () => 'Drawing '+(album.length+1);
+
+/* ── Multiplayer ── */
+const sessionToken = genId();
+let roomUnsub = null;
+
+/* ══════════════════════════════════════
+   ALBUM UI
+══════════════════════════════════════ */
+function renderAlbum(){
+  const grid = document.getElementById('album-grid');
+  grid.innerHTML = '';
+  if(!album.length){
+    grid.innerHTML = `<div class="empty-state">
+      <div class="empty-icon"><i data-lucide="image-plus" width="22" height="22"></i></div>
+      <h3>No drawings yet</h3>
+      <p>Hit "New drawing" to get started.<br>Your work saves automatically.</p>
+      <button class="btn btn-primary" id="btn-new-draw-empty">
+        <i data-lucide="plus" width="15" height="15"></i> New drawing
+      </button>
+    </div>`;
+    lucide.createIcons();
+    document.getElementById('btn-new-draw-empty').addEventListener('click', createNewDraw);
+    return;
+  }
+  album.forEach(item=>{
+    const card = document.createElement('div');
+    card.className='draw-card'; card.dataset.id=item.id;
+    const td = loadThumb(item.id);
+    const th = td
+      ? `<img src="${td}" alt="">`
+      : `<div class="card-thumb-empty"><i data-lucide="image" width="24" height="24"></i><span>Empty</span></div>`;
+    const dt = new Date(item.updatedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    card.innerHTML=`
+      <div class="card-thumb">${th}</div>
+      <div class="card-body">
+        <div class="card-name-wrap">
+          <span class="card-name">${item.name}</span>
+          <button class="btn-rename" data-id="${item.id}"><i data-lucide="pencil-line" width="12" height="12"></i></button>
+        </div>
+        <div class="card-meta"><span>${dt}</span><span>${sizeMB(item.id)} MB</span></div>
+        <div class="card-actions">
+          <button class="card-action-btn edit"  data-id="${item.id}"><i data-lucide="pencil" width="12" height="12"></i> Edit</button>
+          <button class="card-action-btn share" data-id="${item.id}"><i data-lucide="share-2" width="12" height="12"></i> Share</button>
+          <button class="card-action-btn del"   data-id="${item.id}"><i data-lucide="trash-2" width="12" height="12"></i> Delete</button>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  });
+  lucide.createIcons();
+  grid.querySelectorAll('.btn-rename').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();startRename(b.dataset.id);}));
+  grid.querySelectorAll('.card-action-btn.edit').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();openDraw(b.dataset.id);}));
+  grid.querySelectorAll('.card-action-btn.share').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();openShareModal(b.dataset.id);}));
+  grid.querySelectorAll('.card-action-btn.del').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();confirmDelete(b.dataset.id);}));
+}
+
+function startRename(id){
+  const item=album.find(a=>a.id===id); if(!item)return;
+  const card=document.querySelector(`.draw-card[data-id="${id}"]`);
+  const span=card.querySelector('.card-name');
+  const inp=document.createElement('input'); inp.className='card-name-input'; inp.value=item.name;
+  span.replaceWith(inp); inp.focus(); inp.select();
+  const commit=()=>{item.name=inp.value.trim()||item.name; saveAlbum(album); renderAlbum();};
+  inp.addEventListener('blur',commit);
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();if(e.key==='Escape'){inp.value=item.name;inp.blur();}});
+}
+
+function confirmDelete(id){
+  const item=album.find(a=>a.id===id); if(!item)return;
+  const ov=document.createElement('div'); ov.className='overlay';
+  ov.innerHTML=`<div class="modal"><h3>Delete drawing?</h3><p>"${item.name}" will be permanently removed from this device.</p><div class="modal-actions"><button class="btn" id="dc">Cancel</button><button class="btn btn-danger" id="dd"><i data-lucide="trash-2" width="14" height="14"></i> Delete</button></div></div>`;
+  document.body.appendChild(ov); lucide.createIcons();
+  ov.querySelector('#dc').addEventListener('click',()=>ov.remove());
+  ov.querySelector('#dd').addEventListener('click',()=>{ delDrawing(id); album=album.filter(a=>a.id!==id); saveAlbum(album); ov.remove(); renderAlbum(); });
+}
+
+function createNewDraw(){
+  const id=genId(), now=Date.now();
+  album.push({id, name:newName(), createdAt:now, updatedAt:now});
+  saveAlbum(album); openDraw(id);
+}
+document.getElementById('btn-new-draw').addEventListener('click', createNewDraw);
+
+/* ══════════════════════════════════════
+   MULTIPLAYER SHARING
+══════════════════════════════════════ */
+function buildShareLink(roomId){
+  const url=new URL(location.href);
+  url.search=''; url.hash=''; url.searchParams.set('room',roomId);
+  return url.toString();
+}
+
+function pushRoom(shareId,name,cleanStrokes){
+  return setDoc(doc(db,'rooms',shareId),{
+    ownerId: auth.currentUser?auth.currentUser.uid:null,
+    name, strokes: JSON.stringify(cleanStrokes),
+    updatedAt: Date.now(), writer: sessionToken
+  });
+}
+
+async function ensureShare(item){
+  if(!auth.currentUser) await signInAnonymously(auth);
+  if(!item.shareId){ item.shareId=genId(); saveAlbum(album); }
+  const data = currentDrawId===item.id
+    ? strokes.map(s=>s.type==='fill'?(({_img,...r})=>r)(s):s)
+    : loadStrokes(item.id);
+  await pushRoom(item.shareId, item.name, data);
+  return buildShareLink(item.shareId);
+}
+
+async function openShareModal(id){
+  const item=album.find(a=>a.id===id); if(!item)return;
+  let link;
+  try{ link = await ensureShare(item); }
+  catch{ toast('Could not create share link'); return; }
+  const ov=document.createElement('div'); ov.className='overlay';
+  ov.innerHTML=`<div class="modal">
+    <button class="modal-close" id="sm-close"><i data-lucide="x" width="16" height="16"></i></button>
+    <h3>Share "${item.name}"</h3>
+    <p>Anyone who opens this link can join and draw with you live.</p>
+    <div class="form-field" style="margin-bottom:16px">
+      <input type="text" id="share-link-input" value="${link}" readonly onclick="this.select()">
+    </div>
+    <button class="btn btn-primary btn-block" id="sm-copy"><i data-lucide="copy" width="14" height="14"></i> Copy link</button>
+  </div>`;
+  document.body.appendChild(ov); lucide.createIcons();
+  const closeShare=()=>ov.remove();
+  ov.querySelector('#sm-close').addEventListener('click',closeShare);
+  ov.addEventListener('click',e=>{if(e.target===ov)closeShare();});
+  ov.querySelector('#sm-copy').addEventListener('click',async()=>{
+    const inp=document.getElementById('share-link-input');
+    try{ await navigator.clipboard.writeText(link); }catch{ inp.select(); document.execCommand('copy'); }
+    toast('Link copied!');
+  });
+}
+
+function subscribeRoom(shareId){
+  if(roomUnsub){ roomUnsub(); roomUnsub=null; }
+  roomUnsub = onSnapshot(doc(db,'rooms',shareId), snap=>{
+    if(!snap.exists())return;
+    const data=snap.data();
+    if(!data||data.writer===sessionToken)return; /* ignore our own writes */
+    let remote; try{ remote=JSON.parse(data.strokes||'[]'); }catch{ return; }
+    strokes=remote; rehydrate(strokes); cur=null;
+    undoStack=[]; redoStack=[]; updUndoBtns();
+    if(currentDrawId) saveStrokes(currentDrawId, remote);
+  });
+}
+
+async function checkJoinFromLink(){
+  const roomId=new URLSearchParams(location.search).get('room');
+  if(!roomId)return;
+  history.replaceState({},'',location.pathname);
+  try{
+    if(!auth.currentUser) await signInAnonymously(auth);
+    const snap=await getDoc(doc(db,'rooms',roomId));
+    if(!snap.exists()){ toast('That drawing link was not found'); return; }
+    const data=snap.data();
+    let item=album.find(a=>a.shareId===roomId);
+    if(!item){
+      item={id:genId(),name:data.name||'Shared drawing',createdAt:Date.now(),updatedAt:Date.now(),shareId:roomId};
+      album.push(item);
+    }
+    let remote=[]; try{ remote=JSON.parse(data.strokes||'[]'); }catch{}
+    saveStrokes(item.id, remote); saveAlbum(album);
+    toast('Joined shared drawing');
+    openDraw(item.id);
+  }catch{ toast('Could not join that drawing'); }
+}
+
+/* ── page transitions ── */
+function showAlbum(){ document.getElementById('draw-page').classList.add('hidden'); document.getElementById('album-page').classList.remove('hidden'); renderAlbum(); }
+function showDraw() { document.getElementById('album-page').classList.add('hidden'); document.getElementById('draw-page').classList.remove('hidden'); }
+
+/* ══════════════════════════════════════
+   DRAWING ENGINE
+══════════════════════════════════════ */
+const canvas = document.getElementById('draw-canvas');
+const ctx    = canvas.getContext('2d');
+let W = canvas.width  = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+
+let scale=1, ox=0, oy=0;
+const MIN_S=1e-26, MAX_S=1e28;
+
+/*
+  Stroke records
+  ─────────────────────────────────────────────
+  type:'brush' → { type, points, worldSize, color, eraser }
+  type:'fill'  → { type, pixels (PNG dataURL), bw, bh, _img }
+
+  Fill is rasterised at world-frame (scale=1, ox=0, oy=0) so it participates
+  in the same transform as brush strokes → zoom/pan always works.
+*/
+let strokes=[], undoStack=[], redoStack=[], cur=null;
+let toolMode='brush', color='#000000', brushSize=5;
+
+const colorHidden  = document.getElementById('color-hidden');
+const colorSwInner = document.getElementById('color-swatch-inner');
+const undoBtn      = document.getElementById('undo');
+const redoBtn      = document.getElementById('redo');
+
+const syncColor = () => { colorSwInner.style.background=color; colorHidden.value=color; };
+syncColor();
+
+const updUndoBtns = () => { undoBtn.disabled=!undoStack.length; redoBtn.disabled=!redoStack.length; };
+
+function cloneS(arr){ return arr.map(s=>s.type==='brush'?{...s,points:s.points.slice()}:{...s}); }
+
+function commitState(){ undoStack.push(cloneS(strokes)); redoStack=[]; updUndoBtns(); schedSave(); }
+
+function undo(){ if(!undoStack.length)return; redoStack.push(cloneS(strokes)); strokes=undoStack.pop(); rehydrate(strokes); cur=null; updUndoBtns(); schedSave(); }
+function redo(){ if(!redoStack.length)return; undoStack.push(cloneS(strokes)); strokes=redoStack.pop(); rehydrate(strokes); cur=null; updUndoBtns(); schedSave(); }
+
+undoBtn.addEventListener('click',undo);
+redoBtn.addEventListener('click',redo);
+window.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!e.shiftKey){e.preventDefault();undo();}
+  if((e.ctrlKey||e.metaKey)&&(e.key==='y'||(e.key==='z'&&e.shiftKey))){e.preventDefault();redo();}
+});
+
+/* colour */
+document.getElementById('color-swatch-btn').addEventListener('click',()=>colorHidden.click());
+colorHidden.addEventListener('input',e=>{color=e.target.value;syncColor();setTool('brush');});
+document.getElementById('size').addEventListener('input',e=>{brushSize=parseInt(e.target.value);});
+
+/* tool mode */
+function setTool(mode){
+  toolMode=mode;
+  ['brush','eraser','fill-btn','eyedropper-btn'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  const m={brush:'brush',eraser:'eraser',fill:'fill-btn',eyedropper:'eyedropper-btn'}[mode];
+  if(m) document.getElementById(m).classList.add('active');
+  document.body.classList.toggle('fill-mode',        mode==='fill');
+  document.body.classList.toggle('eyedropper-mode',  mode==='eyedropper');
+  const ey=document.getElementById('eyedropper-overlay');
+  const ep=document.getElementById('eyedropper-preview');
+  ey.style.display=mode==='eyedropper'?'block':'none';
+  if(mode!=='eyedropper') ep.style.display='none';
+}
+document.getElementById('brush'         ).addEventListener('click',()=>setTool('brush'));
+document.getElementById('eraser'        ).addEventListener('click',()=>setTool('eraser'));
+document.getElementById('fill-btn'      ).addEventListener('click',()=>setTool('fill'));
+document.getElementById('eyedropper-btn').addEventListener('click',()=>setTool('eyedropper'));
+document.getElementById('clear').addEventListener('click',()=>{ if(!strokes.length&&!cur)return; commitState(); strokes=[]; cur=null; schedSave(); });
+
+const toWorld = (sx,sy) => ({x:(sx-ox)/scale, y:(sy-oy)/scale});
+function doZoom(cx,cy,f){
+  const ns=Math.max(MIN_S,Math.min(MAX_S,scale*f)), af=ns/scale;
+  ox=cx-(cx-ox)*af; oy=cy-(cy-oy)*af; scale=ns;
+}
+
+/* ── Flood fill ── world-space raster approach ── */
+function hexToRgba(h){ return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16),255]; }
+function cMatch(d,i,t,tol){ return Math.abs(d[i]-t[0])<=tol&&Math.abs(d[i+1]-t[1])<=tol&&Math.abs(d[i+2]-t[2])<=tol&&Math.abs(d[i+3]-t[3])<=tol; }
+
+/* Build world-frame flat canvas (scale=1, ox=0, oy=0) */
+function worldFlat(sw,sh){
+  const o=document.createElement('canvas'); o.width=sw; o.height=sh;
+  const oc=o.getContext('2d');
+  oc.fillStyle='#fff'; oc.fillRect(0,0,sw,sh);
+  strokes.forEach(s=>{
+    if(s.type==='fill'){
+      if(s._img&&s._img.complete&&s._img.naturalWidth>0){
+        oc.save(); oc.setTransform(1,0,0,1,0,0); oc.drawImage(s._img,0,0,sw,sh); oc.restore();
+      }
+    } else { drawBrush(oc,s,1,0,0); }
+  });
+  return o;
+}
+
+function doFill(sx,sy,fillColor){
+  const BW=W, BH=H;
+  const flat=worldFlat(BW,BH);
+  const fc=flat.getContext('2d');
+  const id=fc.getImageData(0,0,BW,BH);
+  const data=id.data;
+
+  /* world-frame pixel from screen coords */
+  const px=Math.round((sx-ox)/scale), py=Math.round((sy-oy)/scale);
+  if(px<0||py<0||px>=BW||py>=BH){ toast('Nothing to fill here'); return; }
+
+  const si=(py*BW+px)*4;
+  const target=[data[si],data[si+1],data[si+2],data[si+3]];
+  const fill=hexToRgba(fillColor);
+
+  /* already that colour? */
+  if(cMatch(data,si,fill,0)) return;
+
+  const tol=32;
+  const stack=[px+py*BW];
+  const seen=new Uint8Array(BW*BH);
+  seen[px+py*BW]=1;
+
+  while(stack.length){
+    const pos=stack.pop();
+    const cx2=pos%BW;
+    const i=pos*4;
+    if(!cMatch(data,i,target,tol)) continue;
+    data[i]=fill[0]; data[i+1]=fill[1]; data[i+2]=fill[2]; data[i+3]=fill[3];
+    for(const n of [pos-1,pos+1,pos-BW,pos+BW]){
+      if(n<0||n>=BW*BH) continue;
+      if(Math.abs((n%BW)-cx2)>1) continue; /* no row wrap */
+      if(!seen[n]){ seen[n]=1; stack.push(n); }
+    }
+  }
+
+  fc.putImageData(id,0,0);
+  const url=flat.toDataURL('image/png');
+  const img=new Image(); img.src=url;
+
+  commitState();
+  strokes.push({type:'fill', pixels:url, bw:BW, bh:BH, _img:img});
+  schedSave();
+}
+
+/* rehydrate _img after deserialise */
+function rehydrate(arr){ arr.forEach(s=>{ if(s.type==='fill'&&!s._img){ const img=new Image(); img.src=s.pixels; s._img=img; } }); }
+
+/* ── Eyedropper ── samples current screen view ── */
+function pickAt(sx,sy){
+  const o=document.createElement('canvas'); o.width=W; o.height=H;
+  const oc=o.getContext('2d');
+  oc.fillStyle='#fff'; oc.fillRect(0,0,W,H);
+  strokes.forEach(s=>{
+    if(s.type==='fill'){
+      if(s._img&&s._img.complete&&s._img.naturalWidth>0){ oc.save(); oc.setTransform(scale,0,0,scale,ox,oy); oc.drawImage(s._img,0,0,s.bw,s.bh); oc.restore(); }
+    } else { drawBrush(oc,s,scale,ox,oy); }
+  });
+  const d=oc.getImageData(Math.round(sx),Math.round(sy),1,1).data;
+  return '#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+const eyOv=document.getElementById('eyedropper-overlay');
+const eyPv=document.getElementById('eyedropper-preview');
+eyOv.addEventListener('mousemove',e=>{ const c=pickAt(e.clientX,e.clientY); eyPv.style.display='block'; eyPv.style.left=e.clientX+'px'; eyPv.style.top=e.clientY+'px'; eyPv.style.background=c; });
+eyOv.addEventListener('mouseleave',()=>eyPv.style.display='none');
+eyOv.addEventListener('click',e=>{ color=pickAt(e.clientX,e.clientY); syncColor(); setTool('brush'); toast('Colour set to '+color); });
+eyOv.addEventListener('touchstart',e=>{ e.preventDefault(); const t=e.touches[0]; color=pickAt(t.clientX,t.clientY); syncColor(); setTool('brush'); toast('Colour set to '+color); },{passive:false});
+
+/* ── Draw helpers ── */
+function drawBrush(tc,s,ts,tox,toy){
+  if(!s.points||!s.points.length)return;
+  tc.save(); tc.setTransform(ts,0,0,ts,tox,toy);
+  tc.globalCompositeOperation=s.eraser?'destination-out':'source-over';
+  tc.strokeStyle=s.eraser?'rgba(0,0,0,1)':s.color;
+  tc.lineWidth=s.worldSize; tc.lineCap='round'; tc.lineJoin='round';
+  tc.beginPath(); tc.moveTo(s.points[0].x,s.points[0].y);
+  for(let i=1;i<s.points.length;i++){
+    const a=s.points[i-1],b=s.points[i];
+    tc.quadraticCurveTo(a.x,a.y,(a.x+b.x)/2,(a.y+b.y)/2);
+  }
+  tc.lineTo(s.points[s.points.length-1].x,s.points[s.points.length-1].y);
+  tc.stroke(); tc.restore();
+}
+
+/* ── Render loop ── */
+let rafId=null;
+function frame(){
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+  strokes.forEach(s=>{
+    if(s.type==='fill'){
+      /* Draw the world-frame raster through the world transform
+         so it zooms/pans exactly like brush strokes */
+      if(s._img&&s._img.complete&&s._img.naturalWidth>0){
+        ctx.save(); ctx.setTransform(scale,0,0,scale,ox,oy);
+        ctx.drawImage(s._img,0,0,s.bw,s.bh); ctx.restore();
+      }
+    } else { drawBrush(ctx,s,scale,ox,oy); }
+  });
+  if(cur) drawBrush(ctx,cur,scale,ox,oy);
+  rafId=requestAnimationFrame(frame);
+}
+
+/* ── Touch ── */
+let gesture='none',lastDist=0,lastMidX=0,lastMidY=0;
+canvas.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  if(e.touches.length===1&&gesture==='none'){
+    const t=e.touches[0];
+    if(toolMode==='fill'){doFill(t.clientX,t.clientY,color);return;}
+    if(toolMode==='eyedropper'){ color=pickAt(t.clientX,t.clientY); syncColor(); setTool('brush'); toast('Colour set to '+color); return; }
+    gesture='draw';
+    cur={type:'brush',points:[toWorld(t.clientX,t.clientY)],worldSize:brushSize/scale,color,eraser:toolMode==='eraser'};
+  }
+  if(e.touches.length>=2){
+    if(cur){commitState();strokes.push(cur);cur=null;}
+    gesture='zoom';
+    const t0=e.touches[0],t1=e.touches[1];
+    lastDist=Math.hypot(t0.clientX-t1.clientX,t0.clientY-t1.clientY);
+    lastMidX=(t0.clientX+t1.clientX)/2; lastMidY=(t0.clientY+t1.clientY)/2;
+  }
+},{passive:false});
+
+canvas.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  if(gesture==='draw'&&e.touches.length===1&&cur) cur.points.push(toWorld(e.touches[0].clientX,e.touches[0].clientY));
+  if(gesture==='zoom'&&e.touches.length>=2){
+    const t0=e.touches[0],t1=e.touches[1];
+    const mx=(t0.clientX+t1.clientX)/2,my=(t0.clientY+t1.clientY)/2;
+    const d=Math.hypot(t0.clientX-t1.clientX,t0.clientY-t1.clientY);
+    if(lastDist>0){doZoom(mx,my,d/lastDist);ox+=mx-lastMidX;oy+=my-lastMidY;}
+    lastDist=d;lastMidX=mx;lastMidY=my;
+  }
+},{passive:false});
+
+canvas.addEventListener('touchend',e=>{
+  e.preventDefault();
+  if(e.touches.length===0){if(cur){commitState();strokes.push(cur);cur=null;}gesture='none';}
+  else if(e.touches.length===1&&gesture==='zoom'){gesture='none';lastDist=0;}
+},{passive:false});
+
+/* ── Mouse ── */
+let mouseDown=false;
+canvas.addEventListener('mousedown',e=>{
+  if(e.button!==0)return;
+  if(toolMode==='fill'){doFill(e.clientX,e.clientY,color);return;}
+  if(toolMode==='eyedropper')return;
+  mouseDown=true;
+  cur={type:'brush',points:[toWorld(e.clientX,e.clientY)],worldSize:brushSize/scale,color,eraser:toolMode==='eraser'};
+});
+canvas.addEventListener('mousemove',e=>{ if(mouseDown&&cur) cur.points.push(toWorld(e.clientX,e.clientY)); });
+canvas.addEventListener('mouseup',()=>{ if(cur){commitState();strokes.push(cur);cur=null;} mouseDown=false; });
+canvas.addEventListener('wheel',e=>{ e.preventDefault(); doZoom(e.clientX,e.clientY,e.deltaY<0?1.1:1/1.1); },{passive:false});
+window.addEventListener('resize',()=>{ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; });
+
+/* ══════════════════════════════════════
+   SAVE / LOAD
+══════════════════════════════════════ */
+let saveTimer=null;
+function schedSave(){ if(!currentDrawId)return; clearTimeout(saveTimer); saveTimer=setTimeout(doSave,1500); }
+
+function doSave(){
+  if(!currentDrawId)return; clearTimeout(saveTimer);
+  /* thumbnail at current view */
+  const o=document.createElement('canvas'); o.width=W; o.height=H;
+  const oc=o.getContext('2d'); oc.fillStyle='#fff'; oc.fillRect(0,0,W,H);
+  strokes.forEach(s=>{
+    if(s.type==='fill'){ if(s._img&&s._img.complete&&s._img.naturalWidth>0){ oc.save(); oc.setTransform(scale,0,0,scale,ox,oy); oc.drawImage(s._img,0,0,s.bw,s.bh); oc.restore(); } }
+    else drawBrush(oc,s,scale,ox,oy);
+  });
+  saveThumb(currentDrawId, o.toDataURL('image/jpeg',.42));
+  /* strokes — strip _img */
+  const clean=strokes.map(s=>s.type==='fill'?(({_img,...r})=>r)(s):s);
+  saveStrokes(currentDrawId, clean);
+  const item=album.find(a=>a.id===currentDrawId);
+  if(item){
+    item.updatedAt=Date.now(); saveAlbum(album);
+    if(item.shareId) pushRoom(item.shareId, item.name, clean).catch(()=>{});
+  }
+}
+
+function openDraw(id){
+  if(roomUnsub){ roomUnsub(); roomUnsub=null; }
+  currentDrawId=id; strokes=[]; undoStack=[]; redoStack=[]; cur=null;
+  scale=1; ox=0; oy=0; updUndoBtns(); setTool('brush');
+  colorHidden.value='#000000'; color='#000000'; syncColor();
+  document.getElementById('size').value='5'; brushSize=5;
+  strokes=loadStrokes(id); rehydrate(strokes);
+  const item=album.find(a=>a.id===id);
+  document.getElementById('tb-title').textContent = item?item.name:'Untitled';
+  showDraw(); if(!rafId)frame();
+  if(item&&item.shareId) subscribeRoom(item.shareId);
+}
+
+document.getElementById('btn-quit').addEventListener('click',()=>{
+  clearTimeout(saveTimer); doSave(); setTool('brush');
+  if(roomUnsub){ roomUnsub(); roomUnsub=null; }
+  setTimeout(()=>{currentDrawId=null;showAlbum();},80);
+});
+
+/* ══════════════════════════════════════
+   AUTH
+══════════════════════════════════════ */
+let authTab='login';
+document.getElementById('btn-open-auth').addEventListener('click',()=>{ document.getElementById('auth-modal').classList.remove('hidden'); document.getElementById('auth-email').focus(); });
+const closeAuth=()=>{ document.getElementById('auth-modal').classList.add('hidden'); document.getElementById('auth-error').textContent=''; };
+document.getElementById('btn-auth-close').addEventListener('click',closeAuth);
+document.getElementById('auth-modal').addEventListener('click',e=>{ if(e.target===document.getElementById('auth-modal'))closeAuth(); });
+
+document.querySelectorAll('.tab-btn').forEach(t=>t.addEventListener('click',()=>{
+  authTab=t.dataset.tab;
+  document.querySelectorAll('.tab-btn').forEach(x=>x.classList.toggle('active',x.dataset.tab===authTab));
+  document.getElementById('btn-auth-submit').textContent=authTab==='login'?'Sign in':'Create account';
+  document.getElementById('auth-error').textContent='';
+}));
+
+document.getElementById('btn-auth-submit').addEventListener('click',async()=>{
+  const em=document.getElementById('auth-email').value.trim(), pw=document.getElementById('auth-password').value;
+  const btn=document.getElementById('btn-auth-submit'), errEl=document.getElementById('auth-error');
+  errEl.textContent=''; if(!em||!pw){errEl.textContent='Please fill in all fields.';return;}
+  btn.disabled=true; btn.textContent='…';
+  try{
+    if(authTab==='login') await signInWithEmailAndPassword(auth,em,pw);
+    else                  await createUserWithEmailAndPassword(auth,em,pw);
+    closeAuth();
+  }catch(e){errEl.textContent=authMsg(e.code);}
+  btn.disabled=false; btn.textContent=authTab==='login'?'Sign in':'Create account';
+});
+
+document.getElementById('btn-google-sign').addEventListener('click',async()=>{
+  try{await signInWithPopup(auth,gp);closeAuth();}catch(e){document.getElementById('auth-error').textContent=authMsg(e.code);}
+});
+
+document.getElementById('btn-guest-sign').addEventListener('click',async()=>{
+  try{await signInAnonymously(auth);closeAuth();}catch(e){document.getElementById('auth-error').textContent=authMsg(e.code);}
+});
+
+function authMsg(c){
+  return({
+    'auth/invalid-email':'Invalid email.','auth/user-not-found':'No account found.',
+    'auth/wrong-password':'Wrong password.','auth/email-already-in-use':'Email already in use.',
+    'auth/weak-password':'Password needs 6+ characters.','auth/too-many-requests':'Too many attempts.',
+    'auth/popup-closed-by-user':'Popup closed.','auth/invalid-credential':'Invalid email or password.'
+  })[c]||('Error: '+c);
+}
+
+/* ══════════════════════════════════════
+   SETTINGS
+══════════════════════════════════════ */
+const openSettings=()=>{
+  if(!currentUser)return;
+  document.getElementById('settings-panel').classList.add('open');
+  document.getElementById('settings-backdrop').classList.add('open');
+  document.getElementById('settings-name-input').value=currentUser.displayName||'';
+  document.getElementById('settings-email-display').value=currentUser.email||'';
+  refreshAvatar();
+};
+const closeSettings=()=>{ document.getElementById('settings-panel').classList.remove('open'); document.getElementById('settings-backdrop').classList.remove('open'); };
+document.getElementById('btn-open-settings').addEventListener('click',openSettings);
+document.getElementById('btn-close-settings').addEventListener('click',closeSettings);
+document.getElementById('settings-backdrop').addEventListener('click',closeSettings);
+
+document.getElementById('btn-save-name').addEventListener('click',async()=>{
+  const n=document.getElementById('settings-name-input').value.trim();
+  if(!n||!currentUser)return;
+  try{await updateProfile(currentUser,{displayName:n});updateHeader();toast('Name saved');}catch{toast('Failed to save name');}
+});
+
+document.getElementById('settings-pic-input').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f||!currentUser)return;
+  const r=new FileReader(); r.onload=async ev=>{
+    try{
+      const ref=sRef(stor,`avatars/${currentUser.uid}/profile.jpg`);
+      await uploadString(ref,ev.target.result,'data_url');
+      const url=await getDownloadURL(ref);
+      await updateProfile(currentUser,{photoURL:url});
+      refreshAvatar(); updateHeader(); toast('Photo updated');
+    }catch{toast('Upload failed');}
+  };r.readAsDataURL(f);
+});
+
+function refreshAvatar(){
+  if(!currentUser)return;
+  const el=document.getElementById('settings-avatar');
+  if(currentUser.photoURL) el.innerHTML=`<img src="${currentUser.photoURL}" alt="">`;
+  else el.textContent=(currentUser.displayName||currentUser.email||'?')[0].toUpperCase();
+}
+
+document.getElementById('btn-logout').addEventListener('click',()=>{
+  const ov=document.createElement('div'); ov.className='overlay'; ov.style.zIndex='1001';
+  ov.innerHTML='<div class="modal"><h3>Sign out?</h3><p>Your local drawings stay on this device.</p><div class="modal-actions"><button class="btn" id="lc">Cancel</button><button class="btn btn-danger" id="ld"><i data-lucide="log-out" width="14" height="14"></i> Sign out</button></div></div>';
+  document.body.appendChild(ov); lucide.createIcons();
+  ov.querySelector('#lc').addEventListener('click',()=>ov.remove());
+  ov.querySelector('#ld').addEventListener('click',async()=>{await signOut(auth);ov.remove();closeSettings();toast('Signed out');});
+});
+
+/* ══════════════════════════════════════
+   CLOUD SYNC
+══════════════════════════════════════ */
+document.getElementById('btn-upload-cloud').addEventListener('click',async()=>{
+  if(!currentUser)return;
+  const btn=document.getElementById('btn-upload-cloud'), st=document.getElementById('sync-status');
+  btn.disabled=true; st.textContent='Uploading…'; st.className='sync-msg';
+  try{
+    for(const it of album){
+      await setDoc(doc(db,'users',currentUser.uid,'drawings',it.id),{
+        id:it.id,name:it.name,createdAt:it.createdAt,updatedAt:it.updatedAt,
+        strokes:localStorage.getItem(strokesKey(it.id))||'[]',
+        thumbnail:loadThumb(it.id)||''
+      });
+    }
+    st.textContent=`✓ ${album.length} drawing(s) saved`; st.className='sync-msg ok';
+    toast(`${album.length} drawing(s) backed up`);
+  }catch(e){st.textContent='Error: '+e.message;st.className='sync-msg err';}
+  btn.disabled=false;
+});
+
+document.getElementById('btn-download-cloud').addEventListener('click',async()=>{
+  if(!currentUser)return;
+  const btn=document.getElementById('btn-download-cloud'), st=document.getElementById('sync-status');
+  btn.disabled=true; st.textContent='Loading…'; st.className='sync-msg';
+  try{
+    const snap=await getDocs(collection(db,'users',currentUser.uid,'drawings'));
+    let n=0;
+    snap.forEach(ds=>{
+      const d=ds.data(); const ex=album.find(a=>a.id===d.id);
+      if(!ex) album.push({id:d.id,name:d.name,createdAt:d.createdAt,updatedAt:d.updatedAt});
+      else{ex.name=d.name;ex.updatedAt=d.updatedAt;}
+      if(d.strokes){try{saveStrokes(d.id,JSON.parse(d.strokes));}catch{}}
+      if(d.thumbnail)saveThumb(d.id,d.thumbnail);
+      n++;
+    });
+    saveAlbum(album);renderAlbum();
+    st.textContent=`✓ ${n} drawing(s) loaded`; st.className='sync-msg ok';
+    toast(`${n} drawing(s) loaded`);
+  }catch(e){st.textContent='Error: '+e.message;st.className='sync-msg err';}
+  btn.disabled=false;
+});
+
+/* ══════════════════════════════════════
+   AUTH STATE
+══════════════════════════════════════ */
+function updateHeader(){
+  if(!currentUser)return;
+  const name=currentUser.isAnonymous?'Guest':(currentUser.displayName||currentUser.email?.split('@')[0]||'Account');
+  document.getElementById('hdr-name').textContent=name;
+  const av=document.getElementById('hdr-avatar');
+  if(currentUser.photoURL) av.innerHTML=`<img src="${currentUser.photoURL}" alt="">`;
+  else av.innerHTML=`<span id="hdr-initial">${name[0].toUpperCase()}</span>`;
+}
+
+onAuthStateChanged(auth,user=>{
+  currentUser=user;
+  document.getElementById('btn-open-auth').style.display   =user?'none':'inline-flex';
+  document.getElementById('btn-open-settings').style.display=user?'flex':'none';
+  if(user){
+    updateHeader();
+    if(user.isAnonymous) toast('Continuing as Guest');
+    else toast('Welcome back, '+(user.displayName||user.email?.split('@')[0]||'there')+'!');
+  }
+});
+
+/* ── Init ── */
+renderAlbum();
+checkJoinFromLink();
+</script>
+</body>
+</html>
