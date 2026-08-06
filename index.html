@@ -176,7 +176,7 @@ html, body {
   flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .card-name-input {
-  font-family: 'Instrument Serif', serif; font-size: 15px; flex: 1;
+  font-family: serif; font-size: 15px; flex: 1;
   border: none; border-bottom: 1.5px solid var(--accent); background: transparent;
   outline: none; color: var(--text); padding: 0;
 }
@@ -983,8 +983,8 @@ function renderAlbum(){
         <div class="card-meta"><span>${dt}</span><span>${sizeMB(item.id)} MB</span></div>
         <div class="card-actions" style="margin-top:8px;">
           <select class="card-action-btn public-toggle" data-id="${item.id}" style="width:100%;">
-            <option value="false" ${!item.isPublic ? 'selected' : ''}>🔒 Private</option>
-            <option value="true" ${item.isPublic ? 'selected' : ''}>🌐 Public</option>
+            <option value="false" ${!item.isPublic ? 'selected' : ''}><i class="fa fa-user-circle"></i> Private</option>
+            <option value="true" ${item.isPublic ? 'selected' : ''}><i class="fa fa-earth-americas"></i> Public</option>
           </select>
         </div>
       </div>`;
@@ -1532,19 +1532,30 @@ function doSave(){
   }
 }
 
-async function openDraw(id){
+async function openDraw(id, isPublicRoom=false){
   if(!auth.currentUser) await signInAnonymously(auth);
   if(roomUnsub){ roomUnsub(); roomUnsub=null; }
   currentDrawId=id; strokes=[]; undoStack=[]; redoStack=[]; cur=null;
   scale=1; ox=0; oy=0; updUndoBtns(); setTool('brush');
   colorHidden.value='#000000'; color='#000000'; syncColor();
   document.getElementById('size').value='5'; brushSize=5;
-  strokes=loadStrokes(id); rehydrate(strokes);
-  const item=album.find(a=>a.id===id);
-  document.getElementById('tb-title').textContent = item?item.name:'Untitled';
+
+  if(isPublicRoom){
+    try{
+      const snap = await getDoc(doc(db,'rooms',id));
+      const data = snap.exists() ? snap.data() : null;
+      strokes = data && data.strokes ? JSON.parse(data.strokes) : [];
+      document.getElementById('tb-title').textContent = data?.name || 'Untitled';
+    }catch(e){ strokes=[]; console.error(e); }
+  } else {
+    strokes=loadStrokes(id);
+    const item=album.find(a=>a.id===id);
+    document.getElementById('tb-title').textContent = item?item.name:'Untitled';
+  }
+  rehydrate(strokes);
   showDraw(); if(!rafId)frame();
-  
-  // Real-time listener enabled for both private and public drawings
+
+  const item=album.find(a=>a.id===id);
   const roomId = item ? (item.shareId || item.id) : id;
   subscribeRoom(roomId);
 }
@@ -1792,9 +1803,9 @@ async function loadPublicDrawings() {
         </div>`;
 
       card.querySelector('.open-public').addEventListener('click', (e) => {
-        e.stopPropagation();
-        openDraw(docSnap.id);
-      });
+  e.stopPropagation();
+  openDraw(docSnap.id, true);
+});
 
       card.querySelector('.remix-public').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1942,11 +1953,44 @@ if (document.readyState === 'loading') {
 }
 
 
+/* ══════════════════════════════════════
+   1. STARTUP / LOAD FUNCTION
+   Loads existing strokes from storage into memory 
+   so you don't lose previous work.
+══════════════════════════════════════ */
+function startDrawingSession(drawingId, strokeArrayRef) {
+  const savedData = autoLoadDrawing(drawingId);
+  
+  if (savedData && Array.isArray(savedData.strokes)) {
+    // Keep existing drawings by replacing array contents with saved strokes
+    strokeArrayRef.length = 0;
+    strokeArrayRef.push(...savedData.strokes);
+    console.log(`Loaded ${savedData.strokes.length} existing strokes.`);
+  } else {
+    strokeArrayRef.length = 0; // Fresh canvas if nothing was saved
+  }
+}
+/* ══════════════════════════════════════
+   2. ADD NEW STROKE & SAVE FUNCTION
+   Appends the new line to your loaded array 
+   and immediately saves everything together.
+══════════════════════════════════════ */
+function addStrokeAndSave(drawingId, strokeArrayRef, newStroke, canvasElement) {
+  if (!newStroke) return;
+
+  // 1. Keep previous work AND add the new drawing
+  strokeArrayRef.push(newStroke);
+
+  // 2. Save the complete updated list
+  autoSaveDrawing(drawingId, strokeArrayRef, canvasElement);
+}
+
+
 /* ── Init ── */
 renderAlbum();
 checkJoinFromLink();
 
-  //v123.2026
+  //v1234.2026
 </script>
 
 </body>
