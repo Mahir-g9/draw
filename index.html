@@ -6,6 +6,7 @@
 <meta name="description" content="Draw on an infinite zoom canvas online. Infinity zoom art simulator with endless zoom, pinch to zoom drawing, undo redo and mobile support.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://draw.page.gd/">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 <title>infinity art</title>
 
 <!-- Fonts: Instrument Serif + DM Sans -->
@@ -126,7 +127,11 @@ html, body {
 
 /* Album grid */
 .album-grid-wrap { flex: 1; overflow-y: auto; padding: 24px 28px 40px; }
-.album-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+.album-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px;
+  display: flex;
+  flex-direction: column;
+}
 
 .empty-state {
   grid-column: 1/-1; padding: 80px 20px; text-align: center;
@@ -136,7 +141,7 @@ html, body {
   width: 52px; height: 52px; border-radius: 50%;
   background: var(--border2); display: flex; align-items: center; justify-content: center;
 }
-.empty-icon svg { color: var(--muted); }
+.empty-icon svg { color: var(--muted); }  
 .empty-state h3 { font-family: 'Instrument Serif', serif; font-size: 20px; color: var(--text); }
 .empty-state p { font-size: 13px; color: var(--muted); line-height: 1.5; }
 
@@ -429,10 +434,207 @@ html, body {
 
 body.eyedropper-mode #draw-canvas { cursor: none; }
 body.fill-mode #draw-canvas { cursor: cell; }
+
+/*pps*/
+#pp {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto 16px;
+  background: #fff;
+  border: solid 2px black;
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.pp-search-row {
+  display: flex;
+  padding: 8px;
+  gap: 8px;
+  background: var(--surface);
+}
+
+#search-inp {
+  flex: 1;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  outline: none;
+}
+
+#search-inp:focus {
+  border-color: var(--accent);
+}
+
+#search-btn {
+  width: 40px;
+  height: 36px;
+  background: var(--text);
+  color: #fff;
+  border: none;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#pp-btn-container {
+  display: flex;
+  width: 100%;
+  height: 40px;
+  border-top: 2px solid black;
+}
+
+#pp1, #pp2 {
+  width: 50%;
+  height: 100%;
+  background: #FFF8CC;
+  color: #000;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  user-select: none;
+  transition: background 0.2s, color 0.2s;
+}
+
+#pp1 {
+  border-right: 1px solid black;
+}
+
+#pp1.active, #pp2.active {
+  background: #232323;
+  color: #ffffff;
+}
+.card-action-btn.public-toggle {
+  appearance: none;
+  background: transparent;
+  text-align: center;
+  padding: 0 10px;
+  outline: none;
+  font-weight: 500;
+}
+.card-action-btn.public-toggle option {
+  background: var(--surface);
+  color: var(--text);
+}
+/* 1. Default state (inactive) */
+#pp1, #pp2 {
+    background-color: yellow; /* You can change this to white if you prefer */
+    color: black;             /* Black text for contrast */
+    padding: 10px 20px;       /* Adds some space inside the button */
+    cursor: pointer;          /* Makes it look clickable */
+    border: 2px solid black;  /* Optional: adds a border */
+    transition: 0.2s ease;    /* Makes the color change smooth */
+}
+
+/* 2. Active state (clicked) */
+#pp1.active, #pp2.active {
+    background-color: black;
+    color: white;             /* White text so you can read it on the black background */
+}
+/* Dropdown Menu Styles */
+.card-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-lg);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  min-width: 130px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.card-dropdown.hidden { display: none; }
+
+.dropdown-item {
+  background: transparent;
+  border: none;
+  padding: 8px 12px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: background .12s;
+}
+.dropdown-item:hover { background: var(--bg); }
+.dropdown-item.danger { color: var(--danger); }
+.dropdown-item.danger:hover { background: #fff5f5; }
+/* Allow the 3-dot dropdown to float outside the card */
+.draw-card {
+  overflow: visible !important;
+  position: relative;
+}
+
+/* Ensure the thumbnail image still keeps rounded top corners */
+.card-thumb {
+  border-top-left-radius: var(--radius);
+  border-top-right-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* Ensure the dropdown stays above all other cards */
+.card-dropdown {
+  z-index: 999 !important;
+}
+.draw-card:has(.card-dropdown:not(.hidden)) {
+  z-index: 100;
+}
+#btn-open-menu {
+  height: 5vh;
+  width: 5vh;
+  border: 2px solid #202020;
+  border-radius: 1vh;
+background: #FFFDD7;
+}
+/* Left Menu Drawer */
+#menu-panel {
+  position: fixed; top: 0; left: 0; bottom: 0; width: min(280px, 85vw);
+  background: var(--surface); border-right: 1px solid var(--border);
+  box-shadow: 12px 0 40px rgba(0,0,0,.1);
+  z-index: 800; display: flex; flex-direction: column;
+  transform: translateX(-100%); transition: transform .3s cubic-bezier(.4,0,.2,1);
+  overflow-y: auto;
+}
+#menu-panel.open { transform: none; }
+
+.menu-list {
+  display: flex; flex-direction: column; gap: 6px;
+}
+
+.menu-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; border: 1px solid transparent; border-radius: var(--r-sm);
+  background: transparent; color: var(--text);
+  font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+  cursor: pointer; transition: background .15s, border-color .15s;
+  text-align: left; width: 100%;
+}
+
+.menu-item:hover {
+  background: var(--bg); border-color: var(--border2);
+}
+
 </style>
 </head>
 <body>
-
 <!-- ═══════ AUTH MODAL ═══════ -->
 <div class="overlay hidden" id="auth-modal">
   <div class="modal">
@@ -464,7 +666,36 @@ body.fill-mode #draw-canvas { cursor: cell; }
     </button>
   </div>
 </div>
+<!-- ═══════ MENU BACKDROP & PANEL ═══════ -->
+<div class="settings-backdrop" id="menu-backdrop"></div>
 
+<div id="menu-panel">
+  <div class="panel-header">
+    <h2>Menu</h2>
+    <button class="btn btn-ghost btn-sm" id="btn-close-menu">
+      <i data-lucide="x" width="15" height="15"></i>
+    </button>
+  </div>
+  <div class="panel-body">
+    <div class="menu-list">
+      <button class="menu-item" id="menu-licenses">
+        <i data-lucide="shield-check" width="16" height="16"></i> Licenses
+      </button>
+      <button class="menu-item" id="menu-vlog">
+        <i data-lucide="video" width="16" height="16"></i> Vlog
+      </button>
+      <button class="menu-item" id="menu-about">
+        <i data-lucide="info" width="16" height="16"></i> About
+      </button>
+      <button class="menu-item" id="menu-guide">
+        <i data-lucide="book-open" width="16" height="16"></i> Guide
+      </button>
+      <button class="menu-item" id="menu-credits">
+        <i data-lucide="heart" width="16" height="16"></i> Credits
+      </button>
+    </div>
+  </div>
+</div>
 <!-- ═══════ SETTINGS BACKDROP ═══════ -->
 <div class="settings-backdrop" id="settings-backdrop"></div>
 
@@ -529,13 +760,10 @@ body.fill-mode #draw-canvas { cursor: cell; }
 <!-- ═══════ ALBUM PAGE ═══════ -->
 <div id="album-page" class="page">
   <header class="album-header">
-    <div class="album-brand">
-      <div class="brand-icon">
-        <i data-lucide="pencil-line" width="18" height="18"></i>
-      </div>
-      <div class="brand-name">infinity<em>art</em></div>
-    </div>
+<h2>infinity zoom art multiplayer</h2>
+<br><br>
     <div class="header-actions">
+      <button id="btn-open-menu"><i class="fas fa-bars"></i></button>
       <button class="btn" id="btn-open-auth">
         <i data-lucide="cloud" width="14" height="14"></i> Sign in
       </button>
@@ -548,11 +776,24 @@ body.fill-mode #draw-canvas { cursor: cell; }
         <i data-lucide="link" width="14" height="14"></i> Join room
       </button>
       <button class="btn btn-primary" id="btn-new-draw">
-        <i data-lucide="plus" width="15" height="15"></i> New drawing
+        <i data-lucide="plus" width="15" height="15"></i> New Drawing
       </button>
     </div>
   </header>
   <div class="album-grid-wrap">
+      <!-- public private search pps-->
+      <div id="pp">
+        
+        <div class="pp-search-row">
+          <input type="search" id="search-inp" placeholder="Search drawings...">
+          <button type="submit" id="search-btn"><i data-lucide="search" width="16" height="16"></i></button>
+        </div>
+        <div id="pp-btn-container">
+          <div id="pp1" class="active"><i class="fa fa-user-circle"></i>your drawings</div>
+          <div id="pp2"><i class="fa fa-earth-americas"></i>public drawings</div>
+        </div>
+      </div>
+
     <div class="album-grid" id="album-grid">
       <div class="empty-state">
         <div class="empty-icon"><i data-lucide="image-plus" width="22" height="22"></i></div>
@@ -636,8 +877,9 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword,
          createUserWithEmailAndPassword, signOut, updateProfile,
          GoogleAuthProvider, signInWithPopup, signInAnonymously }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, setDoc, getDoc, collection, getDocs, onSnapshot }
+import { getFirestore, doc, setDoc, getDoc, collection, getDocs, onSnapshot, query, where, orderBy}
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
 import { getStorage, ref as sRef, uploadString, getDownloadURL }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 
@@ -675,9 +917,10 @@ const genId       = ()  => Date.now().toString(36)+Math.random().toString(36).sl
 /* ══════════════════════════════════════
    ALBUM STATE
 ══════════════════════════════════════ */
-let album        = loadAlbum();
+let album         = loadAlbum();
 let currentDrawId = null;
 let currentUser   = null;
+let currentTab    = 'private'; // 'private' or 'public'
 const newName = () => 'Drawing '+(album.length+1);
 
 /* ── Multiplayer ── */
@@ -688,6 +931,11 @@ let roomUnsub = null;
    ALBUM UI
 ══════════════════════════════════════ */
 function renderAlbum(){
+  if (currentTab === 'public') {
+    loadPublicDrawings();
+    return;
+  }
+
   const grid = document.getElementById('album-grid');
   grid.innerHTML = '';
   if(!album.length){
@@ -703,36 +951,93 @@ function renderAlbum(){
     document.getElementById('btn-new-draw-empty').addEventListener('click', createNewDraw);
     return;
   }
-  album.forEach(item=>{
+
+  album.forEach(item => {
     const card = document.createElement('div');
-    card.className='draw-card'; card.dataset.id=item.id;
+    card.className = 'draw-card'; 
+    card.dataset.id = item.id;
     const td = loadThumb(item.id);
     const th = td
       ? `<img src="${td}" alt="">`
       : `<div class="card-thumb-empty"><i data-lucide="image" width="24" height="24"></i><span>Empty</span></div>`;
-    const dt = new Date(item.updatedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
-    card.innerHTML=`
+    const dt = new Date(item.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+    card.innerHTML = `
       <div class="card-thumb">${th}</div>
       <div class="card-body">
         <div class="card-name-wrap">
           <span class="card-name">${item.name}</span>
-          <button class="btn-rename" data-id="${item.id}"><i data-lucide="pencil-line" width="12" height="12"></i></button>
+          <div class="card-menu-wrap" style="position:relative;">
+            <button class="btn-rename card-menu-trigger" data-id="${item.id}">
+              <i data-lucide="more-vertical" width="16" height="16"></i>
+            </button>
+            <div class="card-dropdown hidden" id="dropdown-${item.id}">
+              <button class="dropdown-item edit" data-id="${item.id}"><i data-lucide="pencil" width="14" height="14"></i> Edit</button>
+              <button class="dropdown-item duplicate" data-id="${item.id}"><i data-lucide="copy" width="14" height="14"></i> Duplicate</button>
+              <button class="dropdown-item share" data-id="${item.id}"><i data-lucide="share-2" width="14" height="14"></i> Share</button>
+              <button class="dropdown-item rename" data-id="${item.id}"><i data-lucide="pencil-line" width="14" height="14"></i> Rename</button>
+              <button class="dropdown-item del danger" data-id="${item.id}"><i data-lucide="trash-2" width="14" height="14"></i> Delete</button>
+            </div>
+          </div>
         </div>
         <div class="card-meta"><span>${dt}</span><span>${sizeMB(item.id)} MB</span></div>
-        <div class="card-actions">
-          <button class="card-action-btn edit"  data-id="${item.id}"><i data-lucide="pencil" width="12" height="12"></i> Edit</button>
-          <button class="card-action-btn share" data-id="${item.id}"><i data-lucide="share-2" width="12" height="12"></i> Share</button>
-          <button class="card-action-btn del"   data-id="${item.id}"><i data-lucide="trash-2" width="12" height="12"></i> Delete</button>
+        <div class="card-actions" style="margin-top:8px;">
+          <select class="card-action-btn public-toggle" data-id="${item.id}" style="width:100%;">
+            <option value="false" ${!item.isPublic ? 'selected' : ''}>🔒 Private</option>
+            <option value="true" ${item.isPublic ? 'selected' : ''}>🌐 Public</option>
+          </select>
         </div>
       </div>`;
     grid.appendChild(card);
   });
+
   lucide.createIcons();
-  grid.querySelectorAll('.btn-rename').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();startRename(b.dataset.id);}));
-  grid.querySelectorAll('.card-action-btn.edit').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();openDraw(b.dataset.id);}));
-  grid.querySelectorAll('.card-action-btn.share').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();openShareModal(b.dataset.id);}));
-  grid.querySelectorAll('.card-action-btn.del').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();confirmDelete(b.dataset.id);}));
+
+  // Handle 3-Dot Toggle
+  grid.querySelectorAll('.card-menu-trigger').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    const id = b.dataset.id;
+    const target = document.getElementById(`dropdown-${id}`);
+    
+    // Close other open menus first
+    document.querySelectorAll('.card-dropdown').forEach(d => {
+      if (d !== target) d.classList.add('hidden');
+    });
+
+    target.classList.toggle('hidden');
+  }));
+
+  // Close menus when clicking outside
+  document.addEventListener('click', () => {
+    document.querySelectorAll('.card-dropdown').forEach(d => d.classList.add('hidden'));
+  }, { once: true });
+
+  // Action Bindings
+  grid.querySelectorAll('.dropdown-item.edit').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openDraw(b.dataset.id); }));
+  grid.querySelectorAll('.dropdown-item.duplicate').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); duplicateDrawing(b.dataset.id); }));
+  grid.querySelectorAll('.dropdown-item.share').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openShareModal(b.dataset.id); }));
+  grid.querySelectorAll('.dropdown-item.rename').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); startRename(b.dataset.id); }));
+  grid.querySelectorAll('.dropdown-item.del').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); confirmDelete(b.dataset.id); }));
+
+  grid.querySelectorAll('.public-toggle').forEach(sel => sel.addEventListener('change', async (e) => {
+    e.stopPropagation();
+    const id = sel.dataset.id;
+    const item = album.find(a => a.id === id);
+    if (!item) return;
+    
+    item.isPublic = (sel.value === 'true');
+    saveAlbum(album);
+    
+    if (item.isPublic) {
+      await ensureShare(item);
+      toast('Drawing is now Public!');
+    } else if (item.shareId) {
+      await setDoc(doc(db, 'rooms', item.shareId), { isPublic: false }, { merge: true });
+      toast('Drawing is now Private!');
+    }
+  }));
 }
+
 
 function startRename(id){
   const item=album.find(a=>a.id===id); if(!item)return;
@@ -740,7 +1045,14 @@ function startRename(id){
   const span=card.querySelector('.card-name');
   const inp=document.createElement('input'); inp.className='card-name-input'; inp.value=item.name;
   span.replaceWith(inp); inp.focus(); inp.select();
-  const commit=()=>{item.name=inp.value.trim()||item.name; saveAlbum(album); renderAlbum();};
+  const commit=async ()=>{
+    item.name=inp.value.trim()||item.name;
+    saveAlbum(album);
+    if(item.shareId) {
+      await setDoc(doc(db, 'rooms', item.shareId), { name: item.name }, { merge: true });
+    }
+    renderAlbum();
+  };
   inp.addEventListener('blur',commit);
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();if(e.key==='Escape'){inp.value=item.name;inp.blur();}});
 }
@@ -755,43 +1067,96 @@ function confirmDelete(id){
 }
 
 function createNewDraw(){
-  const id=genId(), now=Date.now();
-  album.push({id, name:newName(), createdAt:now, updatedAt:now});
-  saveAlbum(album); openDraw(id);
+  const id = genId(), now = Date.now();
+  // Use unshift instead of push
+  album.unshift({id, name: newName(), createdAt: now, updatedAt: now});
+  saveAlbum(album); 
+  openDraw(id);
 }
+
 document.getElementById('btn-new-draw').addEventListener('click', createNewDraw);
 
+function duplicateDrawing(id) {
+  const item = album.find(a => a.id === id);
+  if (!item) return;
+
+  const newId = genId();
+  const now = Date.now();
+  const newItem = {
+    id: newId,
+    name: `${item.name} (Copy)`,
+    createdAt: now,
+    updatedAt: now,
+    isPublic: false
+  };
+
+  const originalThumb = loadThumb(id);
+  const originalStrokes = loadStrokes(id);
+
+  if (originalThumb) saveThumb(newId, originalThumb);
+  saveStrokes(newId, originalStrokes);
+
+  // unshift puts the new duplicate at index 0 (top of gallery)
+  album.unshift(newItem);
+  saveAlbum(album);
+  renderAlbum();
+  toast(`Duplicated "${item.name}"`);
+}
+
+
+
 /* ══════════════════════════════════════
-   MULTIPLAYER SHARING
+   MULTIPLAYER SHARING & PUBLIC SYNC
 ══════════════════════════════════════ */
 function buildShareLink(roomId){
   const url=new URL(location.href);
   url.search=''; url.hash=''; url.searchParams.set('room',roomId);
   return url.toString();
 }
+
 function pushLiveIfShared(){
   if(!currentDrawId)return;
   const item=album.find(a=>a.id===currentDrawId);
-  if(!item||!item.shareId)return;
+  const roomId = item ? (item.shareId || item.id) : currentDrawId;
+  const name = item ? item.name : 'Shared Canvas';
+  const isPublic = item ? !!item.isPublic : true;
+  
   const clean=strokes.map(s=>s.type==='fill'?(({_img,...r})=>r)(s):s);
-  pushRoom(item.shareId, item.name, clean).catch(()=>{});
+  
+  // Capture snapshot for real-time public thumbnail preview updates
+  const o=document.createElement('canvas'); o.width=W; o.height=H;
+  const oc=o.getContext('2d'); oc.fillStyle='#fff'; oc.fillRect(0,0,W,H);
+  strokes.forEach(s=>{
+    if(s.type==='fill'){ if(s._img&&s._img.complete&&s._img.naturalWidth>0){ oc.save(); oc.setTransform(scale,0,0,scale,ox,oy); oc.drawImage(s._img,0,0,s.bw,s.bh); oc.restore(); } }
+    else drawBrush(oc,s,scale,ox,oy);
+  });
+  const thumbnail = o.toDataURL('image/jpeg', .42);
+
+  pushRoom(roomId, name, clean, isPublic, thumbnail).catch(()=>{});
 }
 
-function pushRoom(shareId,name,cleanStrokes){
-  return setDoc(doc(db,'rooms',shareId),{
+function pushRoom(shareId, name, cleanStrokes, isPublic=false, thumbnail=''){
+  const payload = {
     ownerId: auth.currentUser?auth.currentUser.uid:null,
-    name, strokes: JSON.stringify(cleanStrokes),
-    updatedAt: Date.now(), writer: sessionToken
-  });
+    name,
+    strokes: JSON.stringify(cleanStrokes),
+    isPublic: isPublic,
+    updatedAt: Date.now(),
+    writer: sessionToken
+  };
+  if(thumbnail) payload.thumbnail = thumbnail;
+  return setDoc(doc(db,'rooms',shareId), payload, { merge: true });
 }
 
 async function ensureShare(item){
   if(!auth.currentUser) await signInAnonymously(auth);
-  if(!item.shareId){ item.shareId=genId(); saveAlbum(album); }
+  if(!item.shareId){ item.shareId=item.id; saveAlbum(album); }
   const data = currentDrawId===item.id
     ? strokes.map(s=>s.type==='fill'?(({_img,...r})=>r)(s):s)
     : loadStrokes(item.id);
-  await pushRoom(item.shareId, item.name, data);
+
+  const thumb = loadThumb(item.id) || '';
+  await pushRoom(item.shareId, item.name, data, !!item.isPublic, thumb);
   return buildShareLink(item.shareId);
 }
 
@@ -833,6 +1198,7 @@ function subscribeRoom(shareId){
     if(currentDrawId) saveStrokes(currentDrawId, remote);
   });
 }
+
 document.getElementById('btn-open-join').addEventListener('click',()=>{
   document.getElementById('join-modal').classList.remove('hidden');
   document.getElementById('join-link-input').value='';
@@ -862,9 +1228,9 @@ async function joinRoom(roomId){
     const snap=await getDoc(doc(db,'rooms',roomId));
     if(!snap.exists()){ toast('That drawing link was not found'); return; }
     const data=snap.data();
-    let item=album.find(a=>a.shareId===roomId);
+    let item=album.find(a=>a.shareId===roomId || a.id===roomId);
     if(!item){
-      item={id:genId(),name:data.name||'Shared drawing',createdAt:Date.now(),updatedAt:Date.now(),shareId:roomId};
+      item={id:roomId,name:data.name||'Shared drawing',createdAt:Date.now(),updatedAt:Date.now(),shareId:roomId};
       album.push(item);
     }
     let remote=[]; try{ remote=JSON.parse(data.strokes||'[]'); }catch{}
@@ -896,15 +1262,6 @@ let H = canvas.height = window.innerHeight;
 let scale=1, ox=0, oy=0;
 const MIN_S=1e-26, MAX_S=1e28;
 
-/*
-  Stroke records
-  ─────────────────────────────────────────────
-  type:'brush' → { type, points, worldSize, color, eraser }
-  type:'fill'  → { type, pixels (PNG dataURL), bw, bh, _img }
-
-  Fill is rasterised at world-frame (scale=1, ox=0, oy=0) so it participates
-  in the same transform as brush strokes → zoom/pan always works.
-*/
 let strokes=[], undoStack=[], redoStack=[], cur=null;
 let toolMode='brush', color='#000000', brushSize=5;
 
@@ -922,8 +1279,8 @@ function cloneS(arr){ return arr.map(s=>s.type==='brush'?{...s,points:s.points.s
 
 function commitState(){ undoStack.push(cloneS(strokes)); redoStack=[]; updUndoBtns(); schedSave(); }
 
-function undo(){ if(!undoStack.length)return; redoStack.push(cloneS(strokes)); strokes=undoStack.pop(); rehydrate(strokes); cur=null; updUndoBtns(); schedSave(); }
-function redo(){ if(!redoStack.length)return; undoStack.push(cloneS(strokes)); strokes=redoStack.pop(); rehydrate(strokes); cur=null; updUndoBtns(); schedSave(); }
+function undo(){ if(!undoStack.length)return; redoStack.push(cloneS(strokes)); strokes=undoStack.pop(); rehydrate(strokes); cur=null; updUndoBtns(); schedSave(); pushLiveIfShared(); }
+function redo(){ if(!redoStack.length)return; undoStack.push(cloneS(strokes)); strokes=redoStack.pop(); rehydrate(strokes); cur=null; updUndoBtns(); schedSave(); pushLiveIfShared(); }
 
 undoBtn.addEventListener('click',undo);
 redoBtn.addEventListener('click',redo);
@@ -965,6 +1322,7 @@ document.getElementById('clear').addEventListener('click', () => {
       strokes = [];
       cur = null;
       schedSave();
+      pushLiveIfShared();
     } else {
       alert("Wrong password!");
     }
@@ -977,11 +1335,10 @@ function doZoom(cx,cy,f){
   ox=cx-(cx-ox)*af; oy=cy-(cy-oy)*af; scale=ns;
 }
 
-/* ── Flood fill ── world-space raster approach ── */
+/* ── Flood fill ── */
 function hexToRgba(h){ return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16),255]; }
 function cMatch(d,i,t,tol){ return Math.abs(d[i]-t[0])<=tol&&Math.abs(d[i+1]-t[1])<=tol&&Math.abs(d[i+2]-t[2])<=tol&&Math.abs(d[i+3]-t[3])<=tol; }
 
-/* Build world-frame flat canvas (scale=1, ox=0, oy=0) */
 function worldFlat(sw,sh){
   const o=document.createElement('canvas'); o.width=sw; o.height=sh;
   const oc=o.getContext('2d');
@@ -1003,7 +1360,6 @@ function doFill(sx,sy,fillColor){
   const id=fc.getImageData(0,0,BW,BH);
   const data=id.data;
 
-  /* world-frame pixel from screen coords */
   const px=Math.round((sx-ox)/scale), py=Math.round((sy-oy)/scale);
   if(px<0||py<0||px>=BW||py>=BH){ toast('Nothing to fill here'); return; }
 
@@ -1011,7 +1367,6 @@ function doFill(sx,sy,fillColor){
   const target=[data[si],data[si+1],data[si+2],data[si+3]];
   const fill=hexToRgba(fillColor);
 
-  /* already that colour? */
   if(cMatch(data,si,fill,0)) return;
 
   const tol=32;
@@ -1027,7 +1382,7 @@ function doFill(sx,sy,fillColor){
     data[i]=fill[0]; data[i+1]=fill[1]; data[i+2]=fill[2]; data[i+3]=fill[3];
     for(const n of [pos-1,pos+1,pos-BW,pos+BW]){
       if(n<0||n>=BW*BH) continue;
-      if(Math.abs((n%BW)-cx2)>1) continue; /* no row wrap */
+      if(Math.abs((n%BW)-cx2)>1) continue;
       if(!seen[n]){ seen[n]=1; stack.push(n); }
     }
   }
@@ -1037,15 +1392,14 @@ function doFill(sx,sy,fillColor){
   const img=new Image(); img.src=url;
 
   commitState();
-strokes.push({ type: 'fill', pixels: url, bw: BW, bh: BH, _img: img });
-schedSave();
-pushLiveIfShared();
+  strokes.push({ type: 'fill', pixels: url, bw: BW, bh: BH, _img: img });
+  schedSave();
+  pushLiveIfShared();
 }
 
-/* rehydrate _img after deserialise */
 function rehydrate(arr){ arr.forEach(s=>{ if(s.type==='fill'&&!s._img){ const img=new Image(); img.src=s.pixels; s._img=img; } }); }
 
-/* ── Eyedropper ── samples current screen view ── */
+/* ── Eyedropper ── */
 function pickAt(sx,sy){
   const o=document.createElement('canvas'); o.width=W; o.height=H;
   const oc=o.getContext('2d');
@@ -1087,8 +1441,6 @@ function frame(){
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
   strokes.forEach(s=>{
     if(s.type==='fill'){
-      /* Draw the world-frame raster through the world transform
-         so it zooms/pans exactly like brush strokes */
       if(s._img&&s._img.complete&&s._img.naturalWidth>0){
         ctx.save(); ctx.setTransform(scale,0,0,scale,ox,oy);
         ctx.drawImage(s._img,0,0,s.bw,s.bh); ctx.restore();
@@ -1159,25 +1511,29 @@ function schedSave(){ if(!currentDrawId)return; clearTimeout(saveTimer); saveTim
 
 function doSave(){
   if(!currentDrawId)return; clearTimeout(saveTimer);
-  /* thumbnail at current view */
   const o=document.createElement('canvas'); o.width=W; o.height=H;
   const oc=o.getContext('2d'); oc.fillStyle='#fff'; oc.fillRect(0,0,W,H);
   strokes.forEach(s=>{
     if(s.type==='fill'){ if(s._img&&s._img.complete&&s._img.naturalWidth>0){ oc.save(); oc.setTransform(scale,0,0,scale,ox,oy); oc.drawImage(s._img,0,0,s.bw,s.bh); oc.restore(); } }
     else drawBrush(oc,s,scale,ox,oy);
   });
-  saveThumb(currentDrawId, o.toDataURL('image/jpeg',.42));
-  /* strokes — strip _img */
+  const thumbUrl = o.toDataURL('image/jpeg',.42);
+  saveThumb(currentDrawId, thumbUrl);
+
   const clean=strokes.map(s=>s.type==='fill'?(({_img,...r})=>r)(s):s);
   saveStrokes(currentDrawId, clean);
   const item=album.find(a=>a.id===currentDrawId);
   if(item){
     item.updatedAt=Date.now(); saveAlbum(album);
-    if(item.shareId) pushRoom(item.shareId, item.name, clean).catch(()=>{});
+    const shareId = item.shareId || item.id;
+    pushRoom(shareId, item.name, clean, !!item.isPublic, thumbUrl).catch(()=>{});
+  } else {
+    pushRoom(currentDrawId, 'Shared Canvas', clean, true, thumbUrl).catch(()=>{});
   }
 }
 
-function openDraw(id){
+async function openDraw(id){
+  if(!auth.currentUser) await signInAnonymously(auth);
   if(roomUnsub){ roomUnsub(); roomUnsub=null; }
   currentDrawId=id; strokes=[]; undoStack=[]; redoStack=[]; cur=null;
   scale=1; ox=0; oy=0; updUndoBtns(); setTool('brush');
@@ -1187,7 +1543,10 @@ function openDraw(id){
   const item=album.find(a=>a.id===id);
   document.getElementById('tb-title').textContent = item?item.name:'Untitled';
   showDraw(); if(!rafId)frame();
-  if(item&&item.shareId) subscribeRoom(item.shareId);
+  
+  // Real-time listener enabled for both private and public drawings
+  const roomId = item ? (item.shareId || item.id) : id;
+  subscribeRoom(roomId);
 }
 
 document.getElementById('btn-quit').addEventListener('click',()=>{
@@ -1358,9 +1717,237 @@ onAuthStateChanged(auth,user=>{
   }
 });
 
+/* ══════════════════════════════════════
+   GALLERY TABS
+══════════════════════════════════════ */
+const privateTabBtn = document.getElementById('pp1');
+const publicTabBtn = document.getElementById('pp2');
+
+privateTabBtn.addEventListener('click', () => {
+    currentTab = 'private';
+    privateTabBtn.classList.add('active'); 
+    publicTabBtn.classList.remove('active');
+    loadPrivateDrawings(); 
+});
+
+publicTabBtn.addEventListener('click', () => {
+    currentTab = 'public';
+    publicTabBtn.classList.add('active');
+    privateTabBtn.classList.remove('active');
+    loadPublicDrawings(); 
+});
+
+async function loadPrivateDrawings() {
+  renderAlbum();
+}
+
+async function loadPublicDrawings() {
+  const grid = document.getElementById('album-grid');
+  if (!grid) return;
+  
+  grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--muted);">Loading public gallery...</div>';
+
+  try {
+    const q = query(collection(db, 'rooms'), where('isPublic', '==', true));
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+      grid.innerHTML = `<div class="empty-state">
+        <div class="empty-icon"><i data-lucide="image" width="22" height="22"></i></div>
+        <h3>No public drawings found</h3>
+        <p>Be the first to share a drawing by toggling it to Public in your gallery!</p>
+      </div>`;
+      lucide.createIcons();
+      return;
+      
+    }
+
+    grid.innerHTML = '';
+
+    querySnapshot.forEach((docSnap) => {
+      const data = docSnap.data();
+      const card = document.createElement('div');
+      card.className = 'draw-card';
+      card.dataset.id = docSnap.id;
+
+      const th = data.thumbnail
+        ? `<img src="${data.thumbnail}" alt="">`
+        : `<div class="card-thumb-empty"><i data-lucide="image" width="24" height="24"></i><span>Empty</span></div>`;
+
+      const dt = data.updatedAt 
+        ? new Date(data.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        : 'Unknown date';
+
+      card.innerHTML = `
+        <div class="card-thumb">${th}</div>
+        <div class="card-body">
+          <div class="card-name-wrap">
+            <span class="card-name">${data.name || 'Untitled Public Canvas'}</span>
+          </div>
+          <div class="card-meta"><span>${dt}</span><span>Public</span></div>
+          <div class="card-actions" style="gap:4px;">
+            <button class="card-action-btn open-public" style="flex:1"><i data-lucide="eye" width="12" height="12"></i> View</button>
+            <button class="card-action-btn remix-public" style="flex:1" data-id="${docSnap.id}"><i data-lucide="git-fork" width="12" height="12"></i> Remix</button>
+          </div>
+        </div>`;
+
+      card.querySelector('.open-public').addEventListener('click', (e) => {
+        e.stopPropagation();
+        openDraw(docSnap.id);
+      });
+
+      card.querySelector('.remix-public').addEventListener('click', (e) => {
+        e.stopPropagation();
+        remixPublicDrawing(docSnap.id, data);
+      });
+
+      grid.appendChild(card);
+    });
+
+    lucide.createIcons();
+
+  } catch (err) {
+    console.error("Error loading public gallery:", err);
+    grid.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--danger);">Failed to load public gallery.</div>';
+  }
+}
+async function remixPublicDrawing(docId, roomData) {
+  let rawStrokes = [];
+  if (roomData.strokes) {
+    try {
+      rawStrokes = typeof roomData.strokes === 'string' ? JSON.parse(roomData.strokes) : roomData.strokes;
+    } catch(e) {
+      console.error("Error parsing strokes for remix:", e);
+    }
+  }
+
+  const newId = genId();
+  const now = Date.now();
+  const newItem = {
+    id: newId,
+    name: `${roomData.name || 'Public Canvas'} (Remix)`,
+    createdAt: now,
+    updatedAt: now,
+    isPublic: false
+  };
+
+  saveStrokes(newId, rawStrokes);
+  if (roomData.thumbnail) saveThumb(newId, roomData.thumbnail);
+
+  album.unshift(newItem);
+  saveAlbum(album);
+  toast('Remixed drawing saved to your gallery!');
+  openDraw(newId);
+}
+/* ══════════════════════════════════════
+   NAVIGATION MENU CONTROLLER (SAFE)
+══════════════════════════════════════ */
+function initNavigationMenu() {
+  const menuPanel = document.getElementById('menu-panel');
+  const menuBackdrop = document.getElementById('menu-backdrop');
+
+  const openMenu = () => {
+    menuPanel?.classList.add('open');
+    menuBackdrop?.classList.add('open');
+  };
+
+  const closeMenu = () => {
+    menuPanel?.classList.remove('open');
+    menuBackdrop?.classList.remove('open');
+  };
+
+  // Safe listener attachments
+  document.getElementById('btn-open-menu')?.addEventListener('click', () => {
+  console.log("Menu button clicked");
+  openMenu();
+});
+  document.getElementById('btn-close-menu')?.addEventListener('click', closeMenu);
+  menuBackdrop?.addEventListener('click', closeMenu);
+
+  // Custom helper modal function
+  function showMenuModal(title, contentHtml) {
+    closeMenu();
+    const ov = document.createElement('div');
+    ov.className = 'overlay';
+    ov.innerHTML = `
+      <div class="modal">
+        <button class="modal-close" id="mm-close"><i data-lucide="x" width="16" height="16"></i></button>
+        <h3>${title}</h3>
+        <div style="font-size:13px; color:var(--muted); line-height:1.6; margin: 12px 0 20px;">
+          ${contentHtml}
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="mm-ok">Close</button>
+        </div>
+      </div>`;
+    document.body.appendChild(ov);
+    if (window.lucide) lucide.createIcons();
+    
+    const close = () => ov.remove();
+    ov.querySelector('#mm-close')?.addEventListener('click', close);
+    ov.querySelector('#mm-ok')?.addEventListener('click', close);
+  }
+
+  // Option Handlers with Safe Guard (?)
+  document.getElementById('menu-licenses')?.addEventListener('click', () => {
+    showMenuModal('Licenses & Copyright', `
+      <p><strong>Infinity Zoom Art Simulator</strong></p>
+      <p style="margin-top:6px;">This project is inspired by infinite zoom canvas applications on the Apple App Store.</p>
+      <p style="margin-top:8px;">© All rights reserved by respective visual technology creators. Code provided under MIT license.</p>
+    `);
+  });
+
+  document.getElementById('menu-vlog')?.addEventListener('click', () => {
+    showMenuModal('Vlog', `
+      <p>Check out our development updates, speed paints, and feature showcases!</p>
+      <p style="margin-top:10px;"><a href="https://youtube.com" target="_blank" style="color:var(--accent); font-weight:500;">Watch Channel Vlogs →</a></p>
+    `);
+  });
+
+  document.getElementById('menu-about')?.addEventListener('click', () => {
+    showMenuModal('About Infinity Art', `
+      <p>Infinity Art is an endless web canvas simulator that allows continuous zoom-in and zoom-out artwork creation.</p>
+      <p style="margin-top:8px;">Features cloud auto-save, collaborative rooms, public galleries, and vector-style scaling brush mechanics.</p>
+    `);
+  });
+
+  document.getElementById('menu-guide')?.addEventListener('click', () => {
+    showMenuModal('How to Use', `
+      <ul style="padding-left:18px; display:flex; flex-direction:column; gap:6px;">
+        <li><strong>Scroll / Pinch:</strong> Zoom in and out infinitely.</li>
+        <li><strong>Brush & Eraser:</strong> Choose tools from the top toolbar.</li>
+        <li><strong>Flood Fill:</strong> Fill bound areas with selected color.</li>
+        <li><strong>3 Dots:</strong> Duplicate, share, rename, or delete project cards.</li>
+        <li><strong>Public Tab:</strong> Share your art or remix community creations!</li>
+      </ul>
+    `);
+  });
+
+  document.getElementById('menu-credits')?.addEventListener('click', () => {
+    showMenuModal('Credits', `
+      <p style="font-size:14px; font-weight:500; color:var(--text);">Developed by:</p>
+      <div style="margin-top:8px; display:flex; gap:8px;">
+        <span class="btn btn-sm" style="cursor:default;">🎨 Rezona</span>
+        <span class="btn btn-sm" style="cursor:default;">💻 Mahir</span>
+      </div>
+    `);
+  });
+}
+
+// Run initialization safely when DOM is ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initNavigationMenu);
+} else {
+  initNavigationMenu();
+}
+
+
 /* ── Init ── */
 renderAlbum();
 checkJoinFromLink();
+
+  //v123.2026
 </script>
+
 </body>
 </html>
